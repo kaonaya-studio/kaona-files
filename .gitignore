@@ -1,0 +1,39 @@
+node_modules/
+dist/
+release/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+# Capacitor generated public web bundles (re-created via `npm run mobile:sync`)
+ios/App/App/public/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+ios/App/App/capacitor.config.json
+
+# Local notes, agent instructions and environment files (never published)
+a-lire/
+.claude/
+CLAUDE.local.md
+.env*
+!.env.example
+
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+ios/build/
+ios/App/Pods/
+ios/App/CapApp-SPM/.build/
+*.keystore
+*.jks
+*.p12
+*.pfx
+
+# ffmpeg binaries (scripts/fetch-ffmpeg.mjs)
+vendor/ffmpeg/
+
+# Scratch folder of tests/main-handlers.test.mjs
+.tmp-handlers-*/

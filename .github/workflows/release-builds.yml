@@ -1,0 +1,132 @@
+name: Build Kaona Files (iOS .ipa, macOS .dmg, Ubuntu .AppImage/.deb)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-and-macos:
+    name: iOS (.ipa AltStore/Sideload) & macOS (.dmg Universal)
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies & sync Capacitor
+        run: |
+          npm ci
+          npm run mobile:sync
+
+      - name: Build unsigned iOS .ipa (for AltServer / AltStore / Sideloadly)
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+          mkdir -p release/Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/App.app release/Payload/
+          cd release && zip -qry Kaona-PDF-iOS-AltStore.ipa Payload && rm -rf Payload
+
+      - name: Build macOS Desktop (.dmg & .zip arm64 + x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --mac --publish never
+
+      - name: Upload iOS .ipa & macOS .dmg artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Kaona-PDF-iOS-and-macOS
+          path: |
+            release/*.ipa
+            release/*.dmg
+            release/*mac*.zip
+          # Tag build: the files only feed the publish-release job below, which attaches them to
+          # the GitHub release, so 1 day is enough. Manual run (workflow_dispatch): there is no
+          # release, the artifact is the only way to download the build, so it is kept 7 days.
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 1 || 7 }}
+          if-no-files-found: error
+
+  build-ubuntu-linux:
+    name: Ubuntu Linux (.AppImage & .deb)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package Chrome / Brave / Edge Extension (.zip)
+        run: node scripts/build-chrome-extension.mjs
+
+      - name: Build Ubuntu (.AppImage & .deb x64)
+        run: npx electron-builder --linux AppImage deb --x64 --publish never
+
+      - name: Upload Ubuntu Linux & Browser Extension artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Kaona-PDF-Ubuntu-Linux
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*Chrome-Extension.zip
+          # Tag build: the files only feed the publish-release job below, which attaches them to
+          # the GitHub release, so 1 day is enough. Manual run (workflow_dispatch): there is no
+          # release, the artifact is the only way to download the build, so it is kept 7 days.
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 1 || 7 }}
+          if-no-files-found: error
+
+  # Installers live in the GitHub release, not in artifacts. Tag builds only; the release is
+  # created as a draft so it can be checked before it is published.
+  publish-release:
+    name: Attach installers to a draft GitHub release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [build-ios-and-macos, build-ubuntu-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la dist-release
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist-release/* --clobber
+          else
+            gh release create "$TAG" dist-release/* --draft --title "Kaona Files $TAG" --generate-notes
+          fi

@@ -1,0 +1,23 @@
+{
+  "name": "Kaona Files",
+  "short_name": "Kaona Files",
+  "description": "Lecteur EPUB/PDF, Signature PAdES, Filigrane Anti-Usurpation, OCR & Tri Comptable 100% hors-ligne",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0c10",
+  "theme_color": "#0b0c10",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+Copyright notices of the fonts in public/fonts/ and public/inter-latin*.woff2,
+copied from the copyright field (name ID 0) of each font file.
+Licence texts: OFL-1.1.txt (SIL Open Font License 1.1) and Apache-2.0.txt, in this folder.
+
+alex-brush (OFL-1.1)
+  Copyright 2011 The Alex Brush Project Authors (https://github.com/googlefonts/alex-brush)
+allura (OFL-1.1)
+  Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
+caveat (OFL-1.1)
+  Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+dancing-script (OFL-1.1)
+  Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name "Dancing Script".
+great-vibes (OFL-1.1)
+  Copyright 2010 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
+homemade-apple (Apache-2.0)
+  Copyright (c) 2010 by Font Diner, Inc. All rights reserved.
+jetbrains-mono (OFL-1.1)
+  Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+parisienne (OFL-1.1)
+  Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved
+Font Name "Parisienne"
+pinyon-script (OFL-1.1)
+  Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Pinyon)
+playfair-display (OFL-1.1)
+  Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display".
+sacramento (OFL-1.1)
+  Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved
+Font Name "Sacramento"
+satisfy (Apache-2.0)
+  Copyright (c) 2011 by Font Diner, Inc. All rights reserved.
+inter (OFL-1.1, also in public/OFL.txt)
+  Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)

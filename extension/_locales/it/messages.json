@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — Lettore, Editor e Studio Documenti"
+  },
+  "extDescription": {
+    "message": "Leggi, annota, firma, applica filigrane, comprimi e organizza PDF ed EPUB direttamente nel browser. 100% locale."
+  },
+  "ctxOpenLink": {
+    "message": "Apri link in Kaona Files"
+  },
+  "ctxOpenPage": {
+    "message": "Apri documento in Kaona Files"
+  },
+  "ctxOpenStudio": {
+    "message": "Apri Kaona Files Studio"
+  }
+}

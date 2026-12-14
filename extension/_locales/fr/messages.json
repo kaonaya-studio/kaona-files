@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — Lecteur, Éditeur, Signature & Studio Fichiers"
+  },
+  "extDescription": {
+    "message": "Lisez, annotez, signez, filigranez, compressez et organisez vos PDF & EPUB directement dans le navigateur. 100 % local, zéro cloud."
+  },
+  "ctxOpenLink": {
+    "message": "Ouvrir le lien dans Kaona Files"
+  },
+  "ctxOpenPage": {
+    "message": "Ouvrir ce document dans Kaona Files"
+  },
+  "ctxOpenStudio": {
+    "message": "Ouvrir Kaona Files Studio"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — PDF 阅读、编辑与多功能文件工作室"
+  },
+  "extDescription": {
+    "message": "在浏览器中直接阅读、批注、签名、防盗水印、压缩与整理 PDF 与 EPUB。100% 本地运行，零云端上传。"
+  },
+  "ctxOpenLink": {
+    "message": "在 Kaona Files 中打开链接"
+  },
+  "ctxOpenPage": {
+    "message": "在 Kaona Files 中打开当前文档"
+  },
+  "ctxOpenStudio": {
+    "message": "打开 Kaona Files 工作室"
+  }
+}

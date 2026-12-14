@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kaona Files</title>
+    <link rel="stylesheet" href="./vendor/kaona-kit/1.3.0/kaona-motion.css" />
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <div class="popup-shell">
+      <header class="popup-header">
+        <div class="brand-row">
+          <img src="./orb-soft.png" alt="" class="brand-orb" />
+          <div class="brand-titles">
+            <h1>Kaona Files</h1>
+            <p id="lbl-subtitle">Local PDF, EPUB &amp; Sign Studio</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btn-bug" class="icon-btn" title="Report a Bug">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m8 2 1.88 1.88" />
+              <path d="M14.12 3.88 16 2" />
+              <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1" />
+              <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6" />
+              <path d="M12 20v-9" />
+              <path d="M6.53 9C4.6 8.8 3 7.1 3 5" />
+              <path d="M6 13H2" />
+              <path d="M3 21c0-2.1 1.7-3.9 3.8-4" />
+              <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4" />
+              <path d="M22 13h-4" />
+              <path d="M17.2 17c2.1.1 3.8 1.9 3.8 4" />
+            </svg>
+          </button>
+          <button type="button" id="btn-settings" class="icon-btn" title="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="actions-stack">
+        <button type="button" id="btn-open-current" class="primary-btn hidden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+            <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+          </svg>
+          <span id="lbl-open-current">Open current tab in Kaona Files</span>
+        </button>
+
+        <button type="button" id="btn-open-studio" class="secondary-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="3" />
+            <path d="M9 3v18" />
+          </svg>
+          <span id="lbl-open-studio">Open Kaona Files Studio</span>
+        </button>
+      </div>
+
+      <section class="card">
+        <label class="toggle-row" for="chk-auto-intercept">
+          <div class="toggle-copy">
+            <span class="toggle-title" id="lbl-auto-title">Read PDFs in browser</span>
+            <span class="toggle-desc" id="lbl-auto-desc">Automatically open web &amp; local PDFs in Kaona Files instead of the default viewer</span>
+          </div>
+          <input type="checkbox" id="chk-auto-intercept" checked />
+          <span class="switch-ui"></span>
+        </label>
+
+        <div class="divider"></div>
+
+        <label class="toggle-row" for="chk-attachments">
+          <div class="toggle-copy">
+            <span class="toggle-title" id="lbl-att-title">Intercept forced PDF downloads</span>
+            <span class="toggle-desc" id="lbl-att-desc">Also open attachment-header PDFs directly in a tab</span>
+          </div>
+          <input type="checkbox" id="chk-attachments" />
+          <span class="switch-ui"></span>
+        </label>
+      </section>
+
+      <button type="button" id="btn-file-access-tip" class="file-tip hidden">
+        <span class="file-tip-dot"></span>
+        <span id="lbl-file-tip">Enable local file:// PDF access in browser settings →</span>
+      </button>
+
+      <footer class="popup-footer">
+        <span id="lbl-privacy">100% Local • Zero Cloud</span>
+        <span id="lbl-version" class="ver-pill">v2.4.0</span>
+      </footer>
+    </div>
+    <script src="./vendor/kaona-kit/1.3.0/kaona-sons.js"></script>
+    <script src="./vendor/kaona-kit/1.3.0/kaona-motion.js"></script>
+    <script src="./popup.js"></script>
+  </body>
+</html>

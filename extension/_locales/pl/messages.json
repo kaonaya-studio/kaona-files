@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — Czytnik, Edytor i Studio Dokumentów"
+  },
+  "extDescription": {
+    "message": "Czytaj, edytuj, podpisuj, dodawaj znaki wodne, kompresuj i porządkuj pliki PDF oraz EPUB w przeglądarce. 100% lokalnie."
+  },
+  "ctxOpenLink": {
+    "message": "Otwórz link w Kaona Files"
+  },
+  "ctxOpenPage": {
+    "message": "Otwórz dokument w Kaona Files"
+  },
+  "ctxOpenStudio": {
+    "message": "Otwórz Kaona Files Studio"
+  }
+}

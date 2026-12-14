@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — PDF-läsare, Redigerare & Filstudio"
+  },
+  "extDescription": {
+    "message": "Läs, kommentera, signera, komprimera och organisera PDF- och EPUB-filer direkt i webbläsaren. 100 % lokalt."
+  },
+  "ctxOpenLink": {
+    "message": "Öppna länk i Kaona Files"
+  },
+  "ctxOpenPage": {
+    "message": "Öppna dokument i Kaona Files"
+  },
+  "ctxOpenStudio": {
+    "message": "Öppna Kaona Files Studio"
+  }
+}

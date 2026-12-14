@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — قارئ ومحرر واستوديو ملفات PDF والمستندات"
+  },
+  "extDescription": {
+    "message": "اقرأ وعلّق ووقّع واضغط ونظّم ملفات PDF وEPUB مباشرة داخل المتصفح. محلي 100% بدون سحابة."
+  },
+  "ctxOpenLink": {
+    "message": "فتح الرابط في Kaona Files"
+  },
+  "ctxOpenPage": {
+    "message": "فتح المستند في Kaona Files"
+  },
+  "ctxOpenStudio": {
+    "message": "فتح استوديو Kaona Files"
+  }
+}

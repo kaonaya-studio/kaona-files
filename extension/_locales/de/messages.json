@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — PDF-Reader, Editor & Dokumenten-Studio"
+  },
+  "extDescription": {
+    "message": "PDFs & EPUBs direkt im Browser lesen, kommentieren, signieren, komprimieren und organisieren. 100 % lokal."
+  },
+  "ctxOpenLink": {
+    "message": "Link in Kaona Files öffnen"
+  },
+  "ctxOpenPage": {
+    "message": "Dokument in Kaona Files öffnen"
+  },
+  "ctxOpenStudio": {
+    "message": "Kaona Files Studio öffnen"
+  }
+}

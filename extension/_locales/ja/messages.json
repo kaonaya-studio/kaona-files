@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — PDFリーダー・編集・電子署名・ファイルスタジオ"
+  },
+  "extDescription": {
+    "message": "ブラウザ内でPDFやEPUBを直接閲覧・注釈・電子署名・圧縮・整理。100%ローカル処理。"
+  },
+  "ctxOpenLink": {
+    "message": "リンクを Kaona Files で開く"
+  },
+  "ctxOpenPage": {
+    "message": "この文書を Kaona Files で開く"
+  },
+  "ctxOpenStudio": {
+    "message": "Kaona Files Studio を開く"
+  }
+}

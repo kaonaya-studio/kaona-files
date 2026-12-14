@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — PDF Okuyucu, Düzenleyici ve Dosya Stüdyosu"
+  },
+  "extDescription": {
+    "message": "PDF ve EPUB dosyalarını doğrudan tarayıcıda okuyun, düzenleyin, imzalayın, sıkıştırın ve düzenleyin. %100 yerel."
+  },
+  "ctxOpenLink": {
+    "message": "Bağlantıyı Kaona Files ile aç"
+  },
+  "ctxOpenPage": {
+    "message": "Belgeyi Kaona Files ile aç"
+  },
+  "ctxOpenStudio": {
+    "message": "Kaona Files Studio’yu aç"
+  }
+}

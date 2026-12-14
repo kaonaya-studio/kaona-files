@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — PDF 리더, 편집기 및 파일 스튜디오"
+  },
+  "extDescription": {
+    "message": "브라우저에서 바로 PDF 및 EPUB 읽기, 주석, 전자서명, 압축 및 정리. 100% 로컬 처리."
+  },
+  "ctxOpenLink": {
+    "message": "링크를 Kaona Files로 열기"
+  },
+  "ctxOpenPage": {
+    "message": "현재 문서를 Kaona Files로 열기"
+  },
+  "ctxOpenStudio": {
+    "message": "Kaona Files Studio 열기"
+  }
+}

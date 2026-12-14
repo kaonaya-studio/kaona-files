@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — PDF-lezer, Editor & Bestanden-Studio"
+  },
+  "extDescription": {
+    "message": "Lees, annoteer, onderteken, watermerk, comprimeer en beheer PDF’s en EPUB’s direct in uw browser. 100% lokaal."
+  },
+  "ctxOpenLink": {
+    "message": "Link openen in Kaona Files"
+  },
+  "ctxOpenPage": {
+    "message": "Document openen in Kaona Files"
+  },
+  "ctxOpenStudio": {
+    "message": "Kaona Files Studio openen"
+  }
+}

@@ -1,0 +1,6 @@
+/* Textes des autorisations iOS, en français. La version anglaise est dans Info.plist. */
+"NSCameraUsageDescription" = "Kaona Files utilise l’appareil photo pour numériser vos documents en PDF et prendre les photos que vous ajoutez à un document.";
+"NSMicrophoneUsageDescription" = "Kaona Files utilise le micro seulement quand vous filmez une vidéo à compresser ou à ajouter à un document.";
+"NSPhotoLibraryUsageDescription" = "Kaona Files ouvre les photos et vidéos que vous sélectionnez, pour les compresser sur votre iPhone ou les transformer en PDF.";
+"NSPhotoLibraryAddUsageDescription" = "Kaona Files enregistre vos photos et vidéos compressées dans votre photothèque quand vous le demandez.";
+"CFBundleDisplayName" = "Kaona Files";

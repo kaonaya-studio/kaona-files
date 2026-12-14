@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — Чтение, Редактор и Студия Документов"
+  },
+  "extDescription": {
+    "message": "Читайте, комментируйте, подписывайте, сжимайте и систематизируйте PDF и EPUB прямо в браузере. 100% локально."
+  },
+  "ctxOpenLink": {
+    "message": "Открыть ссылку в Kaona Files"
+  },
+  "ctxOpenPage": {
+    "message": "Открыть документ в Kaona Files"
+  },
+  "ctxOpenStudio": {
+    "message": "Открыть Kaona Files Studio"
+  }
+}

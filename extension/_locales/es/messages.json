@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — Lector, Editor y Firma de Documentos"
+  },
+  "extDescription": {
+    "message": "Lee, anota, firma, aplica marcas de agua, comprime y organiza PDF y EPUB directamente en el navegador. 100 % local."
+  },
+  "ctxOpenLink": {
+    "message": "Abrir enlace en Kaona Files"
+  },
+  "ctxOpenPage": {
+    "message": "Abrir documento en Kaona Files"
+  },
+  "ctxOpenStudio": {
+    "message": "Abrir Kaona Files Studio"
+  }
+}

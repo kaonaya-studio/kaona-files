@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Kaona Files — PDF Reader, Editor, Sign & File Studio"
+  },
+  "extDescription": {
+    "message": "Read, annotate, sign, watermark, compress and organize PDFs & EPUBs directly in your browser. 100% local, zero cloud."
+  },
+  "ctxOpenLink": {
+    "message": "Open link in Kaona Files"
+  },
+  "ctxOpenPage": {
+    "message": "Open current document in Kaona Files"
+  },
+  "ctxOpenStudio": {
+    "message": "Open Kaona Files Studio"
+  }
+}
