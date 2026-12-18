@@ -1251,7 +1251,7 @@ const TARGET_LANG_NAMES: Record<TranslationLanguageCode, string> = {
  * Prioritizes 100% local processing:
  * 1. Checks for local LLM (Ollama preferring qwen3.5:9b or LM Studio) over 127.0.0.1 (zero cloud).
  * 2. If no local LLM is running, strictly respects privacy: cloud services (Google / MyMemory)
- *    are NEVER contacted unless explicitly allowed by the user (options.allowCloud or localStorage 'kaona:allow-cloud-translation').
+ *    are NEVER contacted unless explicitly allowed by the user (options.allowCloud).
  * 3. Falls back to the built-in offline terminology dictionary.
  */
 export async function translateTextHybrid(
@@ -1344,10 +1344,7 @@ export async function translateTextHybrid(
   }
 
   // 2. Strict Privacy Gate: Only query external third-party endpoints if user explicitly opted in
-  const isCloudAllowed =
-    options?.allowCloud ??
-    (typeof localStorage !== 'undefined' &&
-      localStorage.getItem('kaona:allow-cloud-translation') === 'true');
+  const isCloudAllowed = options?.allowCloud ?? false;
 
   if (isCloudAllowed) {
     // Try fast GTX neural translation endpoint

@@ -22,6 +22,8 @@ import {
   Star,
   Play,
   Minimize2,
+  PieChart,
+  Copy,
   LayoutGrid,
   List,
   ChevronDown,
@@ -35,6 +37,9 @@ import type {
 import { formatBytes } from '../utils/pdfEngine';
 import { searchAcrossEntireLibrary } from '../utils/libraryPersistence';
 import { useI18n } from '../i18n/I18nContext';
+import { diskString } from '../i18n/diskStrings';
+import { dupString } from '../i18n/dupStrings';
+import { cleanupString } from '../i18n/cleanupStrings';
 import { viewerString } from '../i18n/viewerStrings';
 import type { TranslationKey } from '../i18n/translations';
 import { flipWith, getKaonaMotion, playKaonaSound } from '../utils/kaonaKit';
@@ -62,6 +67,10 @@ interface WelcomeHubProps {
   onOpenAntiUsurpation?: () => void;
   onOpenInvoiceAccounting?: () => void;
   onOpenMediaCompressor?: () => void;
+  /** Clean-up tools (desktop library only): each opens its function directly. */
+  onOpenDiskMap?: () => void;
+  onOpenDuplicates?: () => void;
+  onOpenFreeSpace?: () => void;
   /** Native document scanner (iOS VisionKit / Android ML Kit); only passed when the device can scan. */
   onScanDocument?: () => void;
   /** "Sources" explorer (iOS folder access), rendered under the primary actions when available. */
@@ -111,6 +120,9 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
   onOpenAntiUsurpation,
   onOpenInvoiceAccounting,
   onOpenMediaCompressor,
+  onOpenDiskMap,
+  onOpenDuplicates,
+  onOpenFreeSpace,
   onScanDocument,
   sourcesSlot,
   hideQuickTools = false,
@@ -375,6 +387,39 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
           },
         ]
       : []),
+    ...(onOpenDiskMap
+      ? [
+          {
+            id: 'disk-map',
+            shortTitle: diskString(language, 'button'),
+            desc: diskString(language, 'title'),
+            icon: PieChart,
+            onClick: onOpenDiskMap,
+          },
+        ]
+      : []),
+    ...(onOpenDuplicates
+      ? [
+          {
+            id: 'duplicates',
+            shortTitle: dupString(language, 'button'),
+            desc: dupString(language, 'title'),
+            icon: Copy,
+            onClick: onOpenDuplicates,
+          },
+        ]
+      : []),
+    ...(onOpenFreeSpace
+      ? [
+          {
+            id: 'free-space',
+            shortTitle: cleanupString(language, 'button'),
+            desc: cleanupString(language, 'button'),
+            icon: Sparkles,
+            onClick: onOpenFreeSpace,
+          },
+        ]
+      : []),
     ...(onOpenInvoiceAccounting
       ? [
           {
@@ -455,7 +500,7 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
       }
     >
       {/* Compact Intro Header (no duplicate app name badge or duplicate header pills) */}
-      <div>
+      <div className={desktopShell ? 'pt-5' : undefined}>
         <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-white">
           {t('welcome.title')}
         </h1>

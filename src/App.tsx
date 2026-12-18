@@ -28,6 +28,7 @@ import {
   ZoomIn,
   ZoomOut,
   Sparkles,
+  PieChart,
   Droplets,
   FileCode2,
   Layers,
@@ -226,6 +227,9 @@ import { ShellNavItem, ShellNavGroup } from './components/shell/ShellNav';
 import { shellString } from './i18n/shellStrings';
 import { LibraryExplorer } from './components/LibraryExplorer';
 import { libraryString } from './i18n/libraryStrings';
+import { diskString } from './i18n/diskStrings';
+import { dupString } from './i18n/dupStrings';
+import { cleanupString } from './i18n/cleanupStrings';
 import { viewerString, themeShortLabel } from './i18n/viewerStrings';
 import { SourcesPanel } from './components/SourcesPanel';
 import { hasFolderSources } from './sources/folderSources';
@@ -743,6 +747,15 @@ export default function App() {
       // Preference only.
     }
   }, []);
+  // Clean-up entries of the sidebar and of the Tools page: each opens its function in the Files pane.
+  const [cleanupLaunch, setCleanupLaunch] = useState<{ action: 'disk' | 'duplicates' | 'free'; nonce: number } | null>(null);
+  const launchCleanup = useCallback(
+    (action: 'disk' | 'duplicates' | 'free') => {
+      selectLibraryPane('files');
+      setCleanupLaunch({ action, nonce: Date.now() });
+    },
+    [selectLibraryPane]
+  );
   const [tabs, setTabs] = useState<WorkspaceTabItem[]>([]);
   const [activeTabId, setActiveTabId] = useState<string>('');
   const [recentDocs, setRecentDocs] = useState<RecentDocumentEntry[]>(() => {
@@ -7185,6 +7198,13 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         icon: Minimize2,
         onExecute: () => setMediaCompressorOpen(true),
       },
+      ...(hasDesktopLibrary
+        ? [
+            { id: 'clean-disk-map', title: diskString(language, 'button'), icon: PieChart, keywords: 'disk map espace taille space usage', onExecute: () => launchCleanup('disk') },
+            { id: 'clean-duplicates', title: dupString(language, 'button'), icon: Copy, keywords: 'duplicates doublons', onExecute: () => launchCleanup('duplicates') },
+            { id: 'clean-free-space', title: cleanupString(language, 'button'), icon: Sparkles, keywords: 'free space cleanup temp cache nettoyage', onExecute: () => launchCleanup('free') },
+          ].map((c) => ({ ...c, category: shellString(language, 'groupCleanup') }))
+        : []),
       ...SUPPORTED_LANGUAGES.map((langItem) => ({
         id: `set-lang-${langItem.code}`,
         title: `${langItem.nativeName} — ${langItem.englishName}`,
@@ -7208,6 +7228,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
     activeOriginFilePath,
     handleCreateBlankTab,
     selectLibraryPane,
+    launchCleanup,
     hasDesktopLibrary,
     handleLoadSampleContract,
     handleSaveInPlaceOrPrompt,
@@ -7717,6 +7738,13 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   />
                 )}
               </ShellNavGroup>
+              {hasDesktopLibrary && (
+                <ShellNavGroup label={shellString(language, 'groupCleanup')}>
+                  <ShellNavItem icon={PieChart} label={diskString(language, 'button')} rail={sidebarRail} onClick={() => launchCleanup('disk')} cmd="clean-disk-map" />
+                  <ShellNavItem icon={Copy} label={dupString(language, 'button')} rail={sidebarRail} onClick={() => launchCleanup('duplicates')} cmd="clean-duplicates" />
+                  <ShellNavItem icon={Sparkles} label={cleanupString(language, 'button')} rail={sidebarRail} onClick={() => launchCleanup('free')} cmd="clean-free-space" />
+                </ShellNavGroup>
+              )}
               <ShellNavGroup label={shellString(language, 'groupTools')}>
                 <ShellNavItem icon={FilePlus2} label={t('welcome.newBlank')} rail={sidebarRail} onClick={handleCreateBlankTab} cmd="file-new-blank" />
                 <ShellNavItem icon={FilesIcon} label={t('welcome.merge')} rail={sidebarRail} onClick={() => mergeFileInputRef.current?.click()} cmd="file-merge" />
@@ -7951,7 +7979,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
 
             {hasDesktopLibrary && libraryPane === 'files' ? (
               <div className={`hidden md:flex flex-1 min-h-0${desktopShell ? '' : ' border-t border-white/8'}`}>
-                <LibraryExplorer onOpenPath={handleOpenLibraryPath} onOpenPayload={handleOpenLibraryPayload} showToast={showToast} />
+                <LibraryExplorer onOpenPath={handleOpenLibraryPath} onOpenPayload={handleOpenLibraryPayload} showToast={showToast} launch={cleanupLaunch} />
               </div>
             ) : null}
 
@@ -8052,6 +8080,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                 onOpenAntiUsurpation={() => setAntiUsurpationOpen(true)}
                 onOpenInvoiceAccounting={() => setInvoiceAccountingOpen(true)}
                 onOpenMediaCompressor={() => setMediaCompressorOpen(true)}
+                onOpenDiskMap={hasDesktopLibrary && desktopShell ? () => launchCleanup('disk') : undefined}
+                onOpenDuplicates={hasDesktopLibrary && desktopShell ? () => launchCleanup('duplicates') : undefined}
+                onOpenFreeSpace={hasDesktopLibrary && desktopShell ? () => launchCleanup('free') : undefined}
                 resumableSession={resumableSessionInfo}
                 onResumeSession={handleResumeSavedSession}
                 onDismissSession={handleDismissSavedSession}
@@ -11631,8 +11662,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
             }}
             className="k-glass-side max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-50 max-md:w-[min(328px,90vw)] max-md:bg-[#0b0d14]/96 w-[328px] border-l flex flex-col shrink-0"
           >
-          {/* Top slot reserved for the 8 window buttons on desktop */}
-          <div className="h-[30px] shrink-0 border-b border-white/8 hidden md:block" />
+          {/* Top slot kept clear for the window buttons on desktop (no line through them) */}
+          <div className="h-[var(--k-winbar-h,38px)] shrink-0 hidden md:block" />
 
           {/* Mobile Drawer Header */}
           <div className="flex md:hidden items-center justify-between px-3.5 py-2 border-b border-white/8 shrink-0">
@@ -11783,7 +11814,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         setSigModalMode('drawn');
                         setSigModalOpen(true);
                       }}
-                      className="k-btn k-btn--soft flex-col py-1.5 px-1.5 text-[10.5px] gap-1"
+                      className="k-btn k-btn--soft k-btn--stack text-[10.5px]"
                     >
                       <PenTool className="h-3.5 w-3.5" />
                       <span>{t('tool.pen')}</span>
@@ -11795,7 +11826,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         setSigModalMode('lettered');
                         setSigModalOpen(true);
                       }}
-                      className="k-btn flex-col py-1.5 px-1.5 text-[10.5px] gap-1"
+                      className="k-btn k-btn--stack text-[10.5px]"
                     >
                       <Type className="h-3.5 w-3.5" />
                       <span>{t('tool.text')}</span>
@@ -11807,7 +11838,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         setSigModalMode('uploaded');
                         setSigModalOpen(true);
                       }}
-                      className="k-btn flex-col py-1.5 px-1.5 text-[10.5px] gap-1"
+                      className="k-btn k-btn--stack text-[10.5px]"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       <span>{t('tool.image')}</span>

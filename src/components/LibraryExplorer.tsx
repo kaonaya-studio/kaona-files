@@ -79,6 +79,8 @@ interface LibraryExplorerProps {
   /** Opens a document read from inside an archive. */
   onOpenPayload?: (payload: unknown) => void;
   showToast?: (message: string) => void;
+  /** Opens one clean-up function straight away (sidebar entries); `nonce` makes each request distinct. */
+  launch?: { action: 'disk' | 'duplicates' | 'free'; nonce: number } | null;
 }
 
 type Roots = {
@@ -131,7 +133,7 @@ function iconFor(entry: LibraryEntry) {
   return FileIcon;
 }
 
-export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, onOpenPayload, showToast }) => {
+export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, onOpenPayload, showToast, launch }) => {
   const { language, localeBcp47 } = useI18n();
   const L = useCallback(
     (key: LibraryStringKey, vars?: Record<string, string | number>) => libraryString(language, key, vars),
@@ -394,6 +396,22 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
   const [archive, setArchive] = useState<{ mode: 'view'; path: string } | { mode: 'create'; paths: string[] } | null>(null);
   const canZip = typeof api?.zipCreate === 'function' && selectedEntries.length > 0;
   const canFindDuplicates = typeof api?.duplicates === 'function' && Boolean(dirPath) && !searchResults;
+  // A request from the sidebar waits for the folder (or the roots) to be known, then opens its function once.
+  const handledLaunch = useRef(0);
+  useEffect(() => {
+    if (!launch || launch.nonce === handledLaunch.current) return;
+    if (launch.action === 'free') {
+      if (!roots) return;
+      handledLaunch.current = launch.nonce;
+      if (canCleanup) setCleanupOpen(true);
+      return;
+    }
+    const target = dirPath || roots?.home.path || null;
+    if (!target) return;
+    handledLaunch.current = launch.nonce;
+    if (launch.action === 'disk' && typeof api?.usageScan === 'function') setUsageDir(target);
+    if (launch.action === 'duplicates' && typeof api?.duplicates === 'function') setDupDir(target);
+  }, [launch, dirPath, roots, canCleanup, api]);
   const hasPhotoMeta = Boolean(window.kaonaDesktop?.photos);
   const [lastRenameCount, setLastRenameCount] = useState(0);
   const hasRename = Boolean(api?.rename);

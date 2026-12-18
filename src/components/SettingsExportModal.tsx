@@ -29,6 +29,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { LanguageFlag } from './LanguageFlag';
 import {
   KAONA_ACCENT_SWATCHES,
   KAONA_BG_SWATCHES,
@@ -205,12 +206,6 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
   const [activeTab, setActiveTab] = useState<'app' | 'export'>('app');
   const [estimatedBytes, setEstimatedBytes] = useState<number | null>(null);
   const [isCalculating, setIsCalculating] = useState<boolean>(false);
-  const [allowCloudTranslation, setAllowCloudTranslation] = useState<boolean>(() => {
-    if (typeof localStorage !== 'undefined') {
-      return localStorage.getItem('kaona:allow-cloud-translation') === 'true';
-    }
-    return false;
-  });
   const [extensionInfo, setExtensionInfo] = useState<{
     chromePath: string | null;
     firefoxPath: string | null;
@@ -522,21 +517,13 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                   {SUPPORTED_LANGUAGES.map((langItem) => {
                     const isSelected = languagePreference === langItem.code;
                     return (
-                      <button className="k-btn k-opt w-full" aria-pressed={isSelected}
+                      <button className="k-btn k-opt w-full min-h-[48px]" aria-pressed={isSelected}
                         key={langItem.code}
                         type="button"
                         onClick={() => setLanguagePreference(langItem.code)}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`inline-flex h-5 w-7 items-center justify-center rounded text-[10px] font-mono font-bold shrink-0 ${
-                              isSelected
-                                ? 'bg-[rgba(var(--k-accent-rgb),0.22)] text-white'
-                                : 'bg-white/8 text-[var(--k-muted)]'
-                            }`}
-                          >
-                            {langItem.isoBadge}
-                          </span>
+                          <LanguageFlag code={langItem.code} />
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-white truncate">
                               {langItem.nativeName}
@@ -958,7 +945,7 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                           >
                             <span
                               className="k-theme-prev"
-                              style={{ background: pal.bg }}
+                              style={{ background: pal.bg, ['--prev-accent' as string]: pal.accent }}
                               aria-hidden="true"
                             >
                               <i />
@@ -1266,34 +1253,6 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                 </div>
               </div>
               )}
-
-              {/* PRIVACY & ZERO-CLOUD POLICY */}
-              <div className="border-t border-white/10 pt-5 space-y-3">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--k-dim)]">
-                  {t('settings.privacyTitle')}
-                </label>
-                <div className="k-glass-card p-4 space-y-3">
-                  <label className="flex items-start gap-2.5 text-xs text-white/90 cursor-pointer">
-                    <KaonaToggle
-                      checked={allowCloudTranslation}
-                      label={t('settings.allowCloudTranslation')}
-                      className="mt-0.5"
-                      onChange={(next) => {
-                        setAllowCloudTranslation(next);
-                        if (typeof localStorage !== 'undefined') {
-                          localStorage.setItem('kaona:allow-cloud-translation', next ? 'true' : 'false');
-                        }
-                      }}
-                    />
-                    <div>
-                      <div className="font-medium text-white">{t('settings.allowCloudTranslation')}</div>
-                      <div className="text-[11px] text-[var(--k-dim)] leading-relaxed mt-0.5">
-                        {t('settings.allowCloudTranslationDesc')}
-                      </div>
-                    </div>
-                  </label>
-                </div>
-              </div>
             </>
           ) : (
             <>

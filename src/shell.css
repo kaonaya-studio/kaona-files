@@ -909,6 +909,28 @@ html[data-theme='light'] .k-btn-ghost {
   backdrop-filter: none;
 }
 
+/* Icon above label: the button grows to hold both lines instead of clipping them */
+.k-btn.k-btn--stack {
+  height: auto;
+  min-height: 48px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 6px;
+  line-height: 1.2;
+  min-width: 0;
+}
+.k-btn.k-btn--stack > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.k-btn.k-btn--stack > svg {
+  flex: none;
+}
+
 /* Icon-only buttons: the same 32 px square, same corners */
 .k-btn.k-btn--icon {
   width: 32px;
@@ -1269,32 +1291,44 @@ html[data-theme='light'] input[type='range']::-webkit-slider-thumb {
 .k-btn.k-opt > .k-lab {
   min-width: 0;
 }
-/* Theme preview: the real background of the theme and two panel strips */
+/* Theme preview: a miniature window: the theme's own background, a side strip, a content strip
+   and an accent bar */
 .k-theme-prev {
   position: relative;
   flex: none;
-  width: 34px;
-  height: 22px;
+  width: 42px;
+  height: 28px;
   border-radius: 6px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  overflow: hidden;
 }
 html[data-theme='light'] .k-theme-prev {
-  box-shadow: inset 0 0 0 1px rgba(20, 24, 34, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 34, 0.28);
 }
 .k-theme-prev i {
   position: absolute;
   top: 4px;
   bottom: 4px;
   left: 4px;
-  width: 9px;
+  width: 10px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.3);
 }
 .k-theme-prev i + i {
-  left: 16px;
+  left: 17px;
   right: 4px;
   width: auto;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.18);
+}
+.k-theme-prev::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 8px;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--prev-accent, #d6bd4f);
 }
 
 /* Text-only buttons keep a line box of 1.2 so their label sits on the vertical centre */
