@@ -1,7 +1,8 @@
 /**
  * Outputs other than the PDF export (Office, text, Markdown, tables, images, OCR, dossier) read
- * the source pages directly, where a redaction is only an annotation drawn over them. As soon as
- * the workspace holds a redaction, they read the compiled PDF instead, where redacted pages are flat images (see pdfEngine.ts).
+ * the source pages directly. A redaction is only an annotation drawn over them, so those outputs
+ * used to carry the redacted text. As soon as the workspace holds a redaction, they must
+ * read the compiled PDF instead, where redacted pages are flat images (see pdfEngine.ts).
  */
 import type {
   DocumentMetadata,

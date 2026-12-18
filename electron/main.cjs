@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, safeStorage, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, safeStorage, nativeImage, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -18,12 +18,14 @@ const windowSecurity = require('./window-security.cjs');
 const libraryFs = require('./library-fs.cjs');
 const audioTags = require('./audio-tags.cjs');
 const renameLibrary = require('./library-rename.cjs');
+// Service addresses (update service, site, relay): from the environment, never written in the code.
+const SERVICES = require('./services.cjs').loadServices();
 const photoMeta = require('./photo-metadata.cjs');
 const nameIndexLib = require('./name-index.cjs');
 const duplicatesLib = require('./duplicates.cjs');
 const protectedPaths = require('./protected-paths.cjs');
 const zipLib = require('./zip.cjs');
-const { createPairingThrottle, isUrlArgument, purgeZipTempDirs, resolveReadablePath } = require('./local-guards.cjs');
+const { createPairingThrottle, isUrlArgument, purgeZipTempDirs } = require('./local-guards.cjs');
 const diskUsageLib = require('./disk-usage.cjs');
 const epubLib = require('./epub.cjs');
 const convertLib = require('./convert.cjs');
@@ -35,6 +37,7 @@ const qrBridge = require('./qr-bridge.cjs');
 const lanInterfaces = require('./lan/interfaces.cjs');
 const lanMain = require('./lan-main.cjs');
 const backgroundMode = require('./background-mode.cjs');
+const { createGlobalShortcuts } = require('./global-shortcuts.cjs');
 const { createKaonaAccount } = require('./kaona-account.cjs');
 const IS_DEV = !app.isPackaged && process.env.NODE_ENV !== 'production';
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173';
@@ -68,9 +71,6 @@ ipcMain.handle = (channel, listener) =>
   });
 let pendingStartupFiles = [];
 const approvedDirectSaveFilePaths = new Set();
-// Files given to the app by the system (command line, "Open with"): readable by the page even
-// outside the Library roots.
-const openedFilePaths = new Set();
 
 const SUPPORTED_EXT_REGEX = /\.(pdf|epub|fb2|cbz|md|markdown|mdx|txt|key|pptx|docx|odt|xlsx|csv|tsv|html?|png|jpe?g|webp|bmp)$/i;
 
@@ -97,7 +97,6 @@ function readSupportedFile(filePath, shouldApprove = false) {
     if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
       if (shouldApprove) {
         approvedDirectSaveFilePaths.add(resolved);
-        openedFilePaths.add(resolved);
       }
       const ext = path.extname(resolved).toLowerCase().replace(/^\./, '');
       const bytes = fs.readFileSync(resolved);
@@ -450,6 +449,11 @@ function setupTray() {
   }
 }
 
+// Windows 10 draws no rounded corner on a frameless window and drops the native resize frame
+// from a transparent one: the window is transparent, the page draws the rounded shape and its own
+// resize handles (kaona:win-resize-*). Other systems keep an opaque window.
+const ROUND_WINDOW = process.platform === 'win32';
+
 function createWindow({ startHidden = false } = {}) {
   if (process.platform === 'darwin') {
     const macMenu = Menu.buildFromTemplate([
@@ -480,7 +484,9 @@ function createWindow({ startHidden = false } = {}) {
     titleBarStyle: 'hidden',
     title: 'Kaona Files',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
-    backgroundColor: '#0d0d09',
+    ...(ROUND_WINDOW
+      ? { transparent: true, backgroundColor: '#00000000', hasShadow: false }
+      : { backgroundColor: '#0d0d09' }),
     autoHideMenuBar: true,
     show: !startHidden,
     webPreferences: windowSecurity.secureWebPreferences(path.join(__dirname, 'preload.cjs')),
@@ -528,8 +534,8 @@ function createWindow({ startHidden = false } = {}) {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
 
-  // In-app navigation is blocked by windowSecurity.installNavigationGuards: only the app's own
-  // page is allowed.
+  // In-app navigation is blocked by windowSecurity.installNavigationGuards (only the app's own
+  // page is allowed; the former guard here let any file:// URL through).
 
   mainWindow.on('maximize', notifyWindowState);
   mainWindow.on('unmaximize', notifyWindowState);
@@ -550,6 +556,37 @@ function createWindow({ startHidden = false } = {}) {
     return { action: 'deny' };
   });
 }
+
+// Resize by the page's own handles: begin keeps the bounds and the pointer position, move
+// applies the pointer's travel to the edges being dragged.
+let winResize = null;
+ipcMain.on('kaona:win-resize-begin', (_e, edge, screenX, screenY) => {
+  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMaximized()) return;
+  if (typeof edge !== 'string' || !/^(n|s|e|w|ne|nw|se|sw)$/.test(edge)) return;
+  winResize = { edge, x: Number(screenX) || 0, y: Number(screenY) || 0, bounds: mainWindow.getBounds() };
+});
+ipcMain.on('kaona:win-resize-move', (_e, screenX, screenY) => {
+  if (!winResize || !mainWindow || mainWindow.isDestroyed()) return;
+  const { edge, bounds: b } = winResize;
+  const dx = (Number(screenX) || 0) - winResize.x;
+  const dy = (Number(screenY) || 0) - winResize.y;
+  const [minW, minH] = mainWindow.getMinimumSize();
+  let { x, y, width, height } = b;
+  if (edge.includes('e')) width = Math.max(minW, b.width + dx);
+  if (edge.includes('s')) height = Math.max(minH, b.height + dy);
+  if (edge.includes('w')) {
+    width = Math.max(minW, b.width - dx);
+    x = b.x + (b.width - width);
+  }
+  if (edge.includes('n')) {
+    height = Math.max(minH, b.height - dy);
+    y = b.y + (b.height - height);
+  }
+  mainWindow.setBounds({ x, y, width, height });
+});
+ipcMain.on('kaona:win-resize-end', () => {
+  winResize = null;
+});
 
 // Window Controls IPC (matching Kaona Player)
 ipcMain.handle('kaona:win-minimize', () => {
@@ -582,6 +619,16 @@ ipcMain.handle('kaona:win-close', () => {
   if (mainWindow) mainWindow.close();
 });
 
+// Global shortcuts the user attached to commands: registered here, only the command id goes back to the page.
+const userGlobalShortcuts = createGlobalShortcuts({
+  globalShortcut,
+  onFire: async (id) => {
+    await showMainWindow();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('kaona:global-shortcut', id);
+  },
+});
+ipcMain.handle('kaona:set-global-shortcuts', (_event, list) => userGlobalShortcuts.apply(list));
+
 ipcMain.handle('kaona:win-state', () => {
   if (!mainWindow) {
     return { isMaximized: false, isFullScreen: false, isFocused: true };
@@ -597,7 +644,7 @@ ipcMain.handle('kaona:win-state', () => {
 ipcMain.handle('kaona:save-pdf', async (_event, { buffer, defaultName, filters }) => {
   if (!mainWindow) return { canceled: true };
   const result = await dialog.showSaveDialog(mainWindow, {
-    title: 'Exporter — Kaona Files',
+    title: 'Kaona Files',
     defaultPath: defaultName || 'document-kaona.pdf',
     filters: filters || [{ name: 'Document PDF', extensions: ['pdf'] }],
   });
@@ -673,7 +720,7 @@ ipcMain.handle('kaona:print-pages', async (_event, payload) => {
       // Never shown: kept out of Mission Control and the window list (macOS "ghost window").
       hiddenInMissionControl: true,
       skipTaskbar: true,
-      title: title || 'Impression — Kaona Files',
+      title: title || 'Kaona Files',
       webPreferences: windowSecurity.secureWebPreferences(undefined),
     });
     printWin.hide();
@@ -781,13 +828,7 @@ ${pagesHtml}
 async function isDiskEncryptionAvailable() {
   try {
     if (safeStorage && typeof safeStorage.isAsyncEncryptionAvailable === 'function') {
-      if (!(await safeStorage.isAsyncEncryptionAvailable())) return false;
-      // On Linux, the "basic_text" backend does not protect anything: treat it as no keystore.
-      if (process.platform === 'linux' && typeof safeStorage.getSelectedStorageBackend === 'function') {
-        const backend = safeStorage.getSelectedStorageBackend();
-        if (backend === 'basic_text' || backend === 'unknown') return false;
-      }
-      return true;
+      return Boolean(await safeStorage.isAsyncEncryptionAvailable());
     }
   } catch {
     // fall through
@@ -817,7 +858,7 @@ async function decryptFromDisk(raw) {
   return { text: raw.toString('utf8'), encrypted: false, shouldReEncrypt: false };
 }
 
-// Persistent Signature Vault (encrypted with safeStorage when the OS keystore is available)
+// Persistent Signature Vault (Encrypted at rest via safeStorage)
 ipcMain.handle('kaona:load-vault', async () => {
   try {
     const file = getVaultFilePath();
@@ -827,7 +868,7 @@ ipcMain.handle('kaona:load-vault', async () => {
 
     const { text, encrypted, shouldReEncrypt } = await decryptFromDisk(raw);
     const items = JSON.parse(text);
-    // Plain-text file, or rotated key: rewrite it encrypted with the current key
+    // Legacy plaintext file, or rotated key: rewrite it encrypted with the current key
     if ((!encrypted || shouldReEncrypt) && (await isDiskEncryptionAvailable())) {
       try {
         fs.writeFileSync(file, await encryptForDisk(JSON.stringify(items, null, 2)));
@@ -963,7 +1004,8 @@ function setupKaonaAccount() {
   kaonaAccount = createKaonaAccount({
     userDataDir: app.getPath('userData'),
     safeStorage,
-    apiBase: process.env.KAONA_API || 'https://kaona-api.lucasmoreau.fr',
+    apiBase: SERVICES.api,
+    approvePage: SERVICES.approvePage,
     openExternal: (url) => shell.openExternal(url),
     deviceName: () => `Kaona Files (${plat} · ${os.hostname() || 'PC'})`.slice(0, 80),
     onChange: (state) => {
@@ -1027,10 +1069,11 @@ function fetchJson(url) {
 }
 
 // Update hosts allowed to serve installers (HTTPS only, no redirects followed).
-const UPDATE_ALLOWED_HOST_SUFFIXES = ['lucasmoreau.fr'];
+// Empty when KAONA_UPDATE_HOSTS is not set: every address is then refused.
+const UPDATE_ALLOWED_HOST_SUFFIXES = SERVICES.updateHosts;
 // Ed25519 public key (PEM) of the Kaona Electron suite (shared by its apps,
-// hex c8a7c653…389a). The private key is the file named by KAONA_UPDATE_SIGNING_KEY,
-// and scripts/sign-update.mjs writes
+// hex c8a7c653…389a). The private key lives offline on the build machine (file named by
+// KAONA_UPDATE_SIGNING_KEY) and scripts/sign-update.mjs writes
 // "<installer>.sig" (128 lowercase hex) next to each installer (upload it as
 // "<published name>.sig"). An update is only installed when that signature covers
 //   kaona-files-update:v2:version:<x.y.z>:sha256:<hex>
@@ -1155,7 +1198,10 @@ ipcMain.handle('kaona:check-update', async () => {
       ? 'darwin'
       : 'linux';
   const arch = process.arch === 'arm64' ? 'aarch64' : 'x86_64';
-  const apiBase = process.env.KAONA_API || 'https://kaona-api.lucasmoreau.fr';
+  const apiBase = SERVICES.api;
+  if (!apiBase) {
+    return { available: false, currentVersion, offlineOrUnpublished: true, message: 'Update service not configured' };
+  }
   if (app.isPackaged && !/^https:\/\//i.test(apiBase)) {
     return { available: false, currentVersion, offlineOrUnpublished: true, message: 'Insecure update API' };
   }
@@ -1312,11 +1358,8 @@ ipcMain.handle('kaona:consume-startup-files', async () => {
 
 ipcMain.handle('kaona:read-file-path', async (_event, filePath) => {
   if (!filePath || typeof filePath !== 'string' || isUnsafePath(filePath)) return null;
-  // Only under a Library root or among the files opened by the system. Reading does not make
-  // the path approved for saving.
-  const readable = await resolveReadablePath(filePath, await getLibraryRootPaths(), openedFilePaths);
-  if (!readable) return null;
-  return readSupportedFile(readable, false);
+  // Reading a file path does NOT add it to approvedDirectSaveFilePaths!
+  return readSupportedFile(filePath, false);
 });
 
 ipcMain.handle('kaona:associate-files-windows', async (_event, options = {}) => {
@@ -1353,7 +1396,7 @@ const approvedBatchOutputDirs = new Set();
 ipcMain.handle('kaona:choose-directory', async () => {
   if (!mainWindow) return { canceled: true };
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Choisir le dossier de sortie — Kaona Files Batch Studio',
+    title: 'Kaona Files',
     properties: ['openDirectory', 'createDirectory'],
   });
   if (result.canceled || !result.filePaths || !result.filePaths[0]) {
@@ -1370,7 +1413,7 @@ ipcMain.handle('kaona:choose-directory', async () => {
 // release/chrome-extension and release/firefox-extension); everywhere else the tutorial sends
 // the user to the official download page, which lists the Chrome and Firefox zips with their
 // SHA-256.
-const EXTENSION_DOWNLOAD_URL = 'https://kaona.lucasmoreau.fr/downloads#kaona-files';
+const EXTENSION_DOWNLOAD_URL = SERVICES.downloadsUrl;
 
 function localExtensionFolders() {
   if (app.isPackaged) return null;
@@ -1404,6 +1447,7 @@ ipcMain.handle('kaona:open-extension-folder', async () => {
 
 // Fixed address only: the page cannot pass a URL of its own.
 ipcMain.handle('kaona:open-extension-download', async () => {
+  if (!EXTENSION_DOWNLOAD_URL) return { ok: false, error: 'not-configured' };
   await shell.openExternal(EXTENSION_DOWNLOAD_URL);
   return { ok: true };
 });
@@ -1458,7 +1502,7 @@ const driveConsent = createDriveConsent({
   listDrives: () => getLibraryDrives(),
   baseRoots: () => [
     os.homedir(),
-    // Known folders count as roots: Pictures or Music may be redirected to a network share (UNC).
+    // Known folders count as roots: Pictures or Music may be redirected to a network drive (UNC).
     ...getLibraryStandardFolders().map((s) => s.path),
     ...libraryFs.readAddedFolders(getLibraryFoldersFile()),
   ],
@@ -1509,7 +1553,7 @@ ipcMain.handle('kaona:library-roots', async () => {
 ipcMain.handle('kaona:library-add-folder', async () => {
   if (!mainWindow) return { canceled: true };
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Ajouter un dossier à la Library — Kaona Files',
+    title: 'Kaona Files',
     properties: ['openDirectory'],
   });
   if (result.canceled || !result.filePaths || !result.filePaths[0]) return { canceled: true };
@@ -1735,7 +1779,7 @@ async function buildRenameOps(pairs) {
       continue;
     }
     const ci = renameCaseInsensitive();
-    // A root, or a folder holding one (Music on a network share, an added folder), keeps its name.
+    // A root, or a folder holding one (Music on a network drive, an added folder), keeps its name.
     if (roots.some((r) => samePathKey(r, resolved) || samePathKey(r, requested) || renameLibrary.isInside(path.resolve(r), resolved, ci))) {
       conflicts.push({ path: requested, error: 'root' });
       continue;
@@ -1952,7 +1996,7 @@ ipcMain.handle('kaona:photometa-clean', async (event, payload = {}) => {
 // ============================================================================
 // SEARCH EVERYWHERE: a name index of the Library, kept on this
 // computer only (userData/name-index.bin). By default: the home folder, the known folders
-// (Music on a network share…) and the added folders; whole drives only when the user turns them on.
+// (Music on a network drive…) and the added folders; whole drives only when the user turns them on.
 // Rebuilt in the background when older than an hour or when the folders change.
 // ============================================================================
 const INDEX_MAX_AGE_MS = 60 * 60 * 1000;
@@ -2604,7 +2648,7 @@ ipcMain.handle('kaona:pick-local-files', async (_event, options = {}) => {
       ? options.extensions
       : ['pdf', 'png', 'jpg', 'jpeg', 'webp'];
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: options.title || 'Sélectionner des fichiers — Kaona Files',
+    title: options.title || 'Kaona Files',
     properties: ['openFile', 'multiSelections'],
     filters: [{ name: 'Documents & Factures', extensions }],
   });
@@ -2716,16 +2760,9 @@ ipcMain.handle('kaona:rename-local-files', async (_event, operations) => {
 });
 
 // ============================================================================
-// CHECK A FILE ONLINE BY ITS FINGERPRINT (VirusTotal / Hybrid Analysis).
-// The SHA-256 is computed here; only that fingerprint leaves the computer, in the user's
-// browser, on a click. The file itself is never sent. Kept outside the Library block on
-// purpose: it opens a web page (never a file), and only these two fixed addresses.
+// FILE FINGERPRINT (SHA-256), computed here from a Library file. The renderer compares it with
+// an expected value; nothing goes on the network.
 // ============================================================================
-const HASH_LOOKUP_URLS = {
-  virustotal: (h) => `https://www.virustotal.com/gui/file/${h}`,
-  hybrid: (h) => `https://www.hybrid-analysis.com/sample/${h}`,
-};
-
 ipcMain.handle('kaona:hash-file', async (event, filePath) => {
   const resolved = await resolveLibraryPath(filePath);
   if (!resolved) return { ok: false, error: 'not-allowed' };
@@ -2748,15 +2785,6 @@ ipcMain.handle('kaona:hash-file', async (event, filePath) => {
   } catch (err) {
     return { ok: false, error: (err && err.code) || 'failed' };
   }
-});
-
-ipcMain.handle('kaona:hash-lookup', async (_event, payload = {}) => {
-  // Own keys only: "constructor" or "toString" are not services.
-  const make = Object.hasOwn(HASH_LOOKUP_URLS, payload.service) ? HASH_LOOKUP_URLS[payload.service] : null;
-  const sha256 = typeof payload.sha256 === 'string' ? payload.sha256.toLowerCase() : '';
-  if (!make || !/^[0-9a-f]{64}$/.test(sha256)) return { ok: false, error: 'bad-request' };
-  await shell.openExternal(make(sha256));
-  return { ok: true };
 });
 
 // ============================================================================
@@ -2912,7 +2940,7 @@ ipcMain.handle('kaona:install-trusted-cert', async (_event, payload) => {
       defaultId: 1,
       cancelId: 1,
       noLink: true,
-      title: 'Kaona Files — Certificat de confiance',
+      title: 'Kaona Files',
       message: 'Ajouter ce certificat à vos certificats de confiance ?',
       detail:
         `Sujet :\n${String(x509.subject).slice(0, 400)}\n\n` +
@@ -3084,7 +3112,7 @@ function buildQrMobileWebHtml(token) {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<title>Kaona Files — Pont Smartphone</title>
+<title>Kaona Files</title>
 <style>
   :root {
     --bg: #0b0c0f;
@@ -3547,6 +3575,7 @@ const lanController = lanMain.registerLan({
   dialog,
   shell,
   safeStorage,
+  clipboard: require('electron').clipboard,
   getMainWindow: () => mainWindow,
   isProtected: (p) => protectedPaths.isProtectedPath(p, protectedEnv()),
 });
@@ -3704,7 +3733,7 @@ async function startExtensionHandoffLoopbackServer() {
           defaultId: 1,
           cancelId: 1,
           noLink: true,
-          title: 'Kaona Files — Associer une extension',
+          title: 'Kaona Files',
           message: storedToken
             ? 'Cette extension est déjà associée à Kaona Files. La réassocier ?'
             : 'Autoriser cette extension de navigateur à envoyer des documents à Kaona Files ?',
@@ -3823,6 +3852,8 @@ async function startExtensionHandoffLoopbackServer() {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  userGlobalShortcuts.clear();
+  convertLib.stopAll();
   if (kaonaAccount) kaonaAccount.dispose();
   stopQrBridgeServer();
   lanController.shutdown().catch(() => {});
@@ -3898,7 +3929,7 @@ if (!gotSingleInstanceLock) {
       pendingStartupFiles.push(...initialFiles);
     }
 
-    // Leftover kaona-zip-XXXXXX temp folders are removed.
+    // Copies left by versions that wrote one to open a document from an archive.
     zipLib.sweepTempCopies(app.getPath('temp')).catch(() => {});
 
     backgroundPrefs = backgroundMode.loadPrefs(app.getPath('userData'));

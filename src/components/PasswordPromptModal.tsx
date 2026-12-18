@@ -91,7 +91,7 @@ export const PasswordPromptModal: React.FC<PasswordPromptModalProps> = ({
             type="button"
             disabled={isUnlocking}
             onClick={onClose}
-            className="k-btn k-btn--ghost p-1"
+            className="k-btn k-btn k-btn--icon--ghost p-1"
           >
             <X className="h-4 w-4" />
           </button>

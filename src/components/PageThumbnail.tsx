@@ -11,6 +11,7 @@ import {
 import type { LoadedSourceDoc, MagicEnhancementConfig, PageDescriptor } from '../types/pdf';
 import { renderPageToCanvas } from '../utils/pdfEngine';
 import { useI18n } from '../i18n/I18nContext';
+import { viewerString } from '../i18n/viewerStrings';
 
 interface PageThumbnailProps {
   index: number;
@@ -51,7 +52,7 @@ export const PageThumbnail: React.FC<PageThumbnailProps> = ({
   onMoveDown,
   onContextMenu,
 }) => {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const cardRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hasEnteredViewport, setHasEnteredViewport] = useState<boolean>(
@@ -148,7 +149,7 @@ export const PageThumbnail: React.FC<PageThumbnailProps> = ({
                 : 'bg-white/7 text-[var(--k-muted)]'
             }`}
           >
-            Page {index + 1}
+            {viewerString(language, 'pageN', { n: index + 1 })}
           </span>
           {page.isCloned && (
             <span className="text-[9.5px] font-medium px-1.5 py-0.5 rounded bg-white/6 text-[var(--k-dim)] truncate">

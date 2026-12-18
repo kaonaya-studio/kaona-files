@@ -1,0 +1,1423 @@
+/* ─── Desktop window shell ───────────────────────────────────────────────────────────────────
+   Three rounded islands (sidebar, content, details) 8 px from the window edge and from each
+   other, a sidebar that folds into a 68 px icon rail, window controls, one tooltip layer at the
+   end of <body>, and a soft pearl-grey light scheme. The window itself carries no
+   backdrop-filter, so the blur of menus and tooltips reaches the content behind them. */
+
+:root {
+  --kg-tint: #d6bd4f;
+}
+
+/* Window background: a flat base colour, no glow */
+.k-app-shell--desk {
+  background: var(--k-bg);
+}
+
+/* ── Window controls ── */
+/* The bar is a pure drag strip: no line, fill, shadow or outline of its own. Its title sits clear of
+   the top edge (taller strip, title centred lower). */
+.k-app-shell--desk {
+  --k-winbar-h: 38px;
+}
+.k-app-shell--desk .k-winbar {
+  pointer-events: none;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.k-app-shell--desk .k-winbar__title {
+  top: calc(50% + 4px);
+}
+.k-app-shell--desk .k-winbar__title--interactive,
+.k-app-shell--desk .k-winbtns {
+  pointer-events: auto;
+}
+.k-app-shell--desk .k-winbtns {
+  position: absolute;
+  top: var(--kg-wc-inset);
+  inset-inline-end: var(--kg-wc-inset);
+  gap: 2px;
+}
+.k-app-shell--desk .k-winbtns--mac {
+  top: 18px;
+  inset-inline-end: 20px;
+}
+.k-app-shell--desk .k-winbtn--update {
+  width: 32px;
+  height: 26px;
+  border-radius: 7px;
+}
+.k-app-shell--desk .k-winbtn--update .k-winbtn__dot {
+  top: 5px;
+  right: 7px;
+}
+
+.k-wc {
+  display: flex;
+  align-items: center;
+  -webkit-app-region: no-drag;
+}
+.k-wc--win {
+  gap: 2px;
+}
+.k-wc__btn {
+  width: 32px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--kg-muted);
+  cursor: default;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+.k-wc__btn:not(.k-wc__btn--close) {
+  opacity: var(--kg-wc-rest);
+}
+.k-wc--win:hover .k-wc__btn,
+.k-wc--win:focus-within .k-wc__btn {
+  opacity: 1;
+}
+.k-wc__btn:hover {
+  background: var(--kg-hover);
+  color: var(--kg-fg);
+}
+.k-wc__btn--close:hover {
+  background: var(--kg-wc-close-hover);
+  color: var(--kg-wc-close-ink);
+}
+.k-wc__btn svg {
+  display: block;
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.k-wc--mac {
+  gap: 8px;
+}
+.k-wc__dot {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  cursor: default;
+}
+.k-wc__dot--r { background: color-mix(in srgb, #ff5f57 var(--kg-mac-mix), var(--kg-mac-base)); }
+.k-wc__dot--y { background: color-mix(in srgb, #febc2e var(--kg-mac-mix), var(--kg-mac-base)); }
+.k-wc__dot--g { background: color-mix(in srgb, #28c840 var(--kg-mac-mix), var(--kg-mac-base)); }
+.k-wc--mac:hover .k-wc__dot--r { background: #ff5f57; }
+.k-wc--mac:hover .k-wc__dot--y { background: #febc2e; }
+.k-wc--mac:hover .k-wc__dot--g { background: #28c840; }
+.k-wc__dot svg {
+  display: none;
+  width: 6px;
+  height: 6px;
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.6);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.k-wc--mac:hover .k-wc__dot svg {
+  display: block;
+}
+
+/* ── Islands ── */
+.k-island {
+  border-radius: 12px;
+  background: var(--kg-island);
+  box-shadow: var(--kg-island-edge);
+}
+
+@media (min-width: 768px) {
+  .k-gshell {
+    padding: 8px;
+    gap: 8px;
+  }
+  .k-gshell .k-main {
+    position: relative;
+  }
+}
+
+.k-gshell svg.lucide {
+  stroke-width: 1.7;
+}
+
+/* ── Sidebar ── */
+.k-side {
+  position: relative;
+  width: var(--k-side-w, 264px);
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 10px 10px;
+}
+.k-side__brand.brand {
+  padding: 2px 10px 18px;
+}
+.k-main__brand.brand {
+  flex: none;
+  padding: 22px 22px 0;
+  -webkit-app-region: no-drag;
+}
+
+.k-cta,
+.k-nav__i,
+.k-aura,
+.k-liquid,
+.k-tile,
+.k-recent {
+  -webkit-app-region: no-drag;
+}
+
+.k-cta {
+  display: flex;
+  flex: none;
+  justify-content: flex-start;
+  width: calc(100% - 4px);
+  height: 38px;
+  margin: 0 2px 14px;
+  padding-inline: 12px 8px;
+  text-align: start;
+}
+.k-cta .k-nav__l {
+  flex: 1;
+  text-align: start;
+}
+
+/* A shortcut as separate keys: one small discreet key per part */
+.k-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  background: none;
+  white-space: nowrap;
+}
+.k-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--kg-hover);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  color: var(--kg-muted);
+  font: 500 11px/1 var(--k-font);
+}
+html[data-theme='light'] .k-key {
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 34, 0.05);
+}
+.k-nav__kbd {
+  margin-inline-start: auto;
+}
+
+.k-nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.k-nav::-webkit-scrollbar {
+  display: none;
+}
+.k-nav__g {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.k-nav__t {
+  padding: 14px 10px 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--kg-dim);
+}
+.k-nav__g:first-child .k-nav__t {
+  padding-top: 2px;
+}
+.k-nav__i {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  height: 34px;
+  flex: none;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--kg-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.k-nav__i svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--kg-dim);
+}
+.k-nav__i:hover {
+  background: var(--kg-hover);
+  color: var(--kg-fg);
+}
+.k-nav__i.is-on {
+  background: var(--kg-panel-2);
+  color: var(--kg-fg);
+}
+.k-nav__i.is-on svg {
+  color: var(--kg-tint-ink);
+}
+.k-nav__l {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.k-side__foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding-top: 10px;
+}
+.k-side__foot {
+  flex-wrap: wrap;
+}
+/* A long Settings label keeps its full width; the two icon buttons then move to a second row */
+.k-side__foot .k-nav__i {
+  flex: 1 0 auto;
+  width: auto;
+}
+.k-side__tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+[dir='rtl'] .k-fold svg {
+  transform: scaleX(-1);
+}
+
+.is-rail .k-side__tools {
+  flex-direction: column;
+  margin-inline-start: 0;
+}
+
+/* Folded sidebar: 68 px icon rail, labels in tooltips, the wordmark moves above the content */
+.is-rail .k-side {
+  width: var(--kg-rail-w);
+  align-items: center;
+  padding: 12px 0 10px;
+}
+.is-rail .k-cta {
+  width: 44px;
+  height: 44px;
+  margin: 0 0 10px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 999px;
+}
+.is-rail .k-cta .k-nav__l,
+.is-rail .k-cta .k-nav__kbd,
+.is-rail .k-nav__i .k-nav__l,
+.is-rail .k-nav__i .k-nav__kbd {
+  display: none;
+}
+.is-rail .k-cta svg,
+.is-rail .k-nav__i svg,
+.is-rail .k-aura--icon svg {
+  width: 18px;
+  height: 18px;
+}
+.is-rail .k-nav,
+.is-rail .k-nav__g {
+  align-items: center;
+  gap: 4px;
+}
+.is-rail .k-nav__t {
+  width: 28px;
+  height: 1px;
+  margin: 8px 0;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0;
+  background: var(--kg-line);
+}
+.is-rail .k-nav__g:first-child .k-nav__t {
+  display: none;
+}
+.is-rail .k-nav__i {
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 12px;
+}
+.is-rail .k-side__foot {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.is-rail .k-side__foot .k-nav__i {
+  flex: none;
+}
+.is-rail .k-aura--icon {
+  width: 44px;
+  height: 40px;
+  border-radius: 12px;
+}
+.is-rail .k-fold svg {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .is-rail .k-fold svg {
+  transform: none;
+}
+
+/* ── Content island: home ── */
+.k-hub {
+  padding: 22px 18px 0 22px;
+  padding-inline: 22px 18px;
+}
+.is-rail .k-hub {
+  padding-top: 16px;
+}
+.k-hub h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.k-hub h1 + p {
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+/* Group headings in sentence case, not spaced capitals */
+.k-hub .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+}
+
+.k-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.k-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 112px;
+  padding: 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--kg-panel);
+  box-shadow: inset 0 0 0 1px var(--kg-line);
+  color: var(--kg-fg);
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.k-tile:hover {
+  background: var(--kg-panel-2);
+}
+.k-tile__ic {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--kg-hover);
+}
+.k-tile__ic svg {
+  width: 18px;
+  height: 18px;
+}
+.k-tile.is-main .k-tile__ic {
+  background: var(--kg-tint-soft);
+  box-shadow: inset 0 0 0 1px var(--kg-tint-line);
+  color: var(--kg-tint-ink);
+}
+.k-tile b {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+
+.k-recent.is-sel {
+  background: var(--kg-panel-2);
+}
+.k-recent.is-sel > div:first-child > span:first-child {
+  background: var(--kg-tint-soft);
+  border-color: var(--kg-tint-line);
+  color: var(--kg-tint-ink);
+}
+
+/* ── Details island ── */
+.k-insp {
+  display: none;
+}
+@media (min-width: 768px) {
+  .k-insp {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    width: var(--k-insp-w, 282px);
+    flex: none;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 46px 16px 16px;
+  }
+}
+.k-insp__h b {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--kg-fg);
+}
+.k-insp__h span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--kg-dim);
+}
+.k-insp__prev {
+  display: flex;
+  justify-content: center;
+  flex: none;
+}
+.k-insp__page {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 76%;
+  aspect-ratio: 1 / 1.18;
+  max-height: 250px;
+  padding: 18px 16px;
+  border-radius: 6px;
+  background: #f4f1ea;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+}
+.k-insp__page i {
+  display: block;
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.16);
+}
+.k-insp__page em {
+  margin-top: auto;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: rgba(0, 0, 0, 0.42);
+}
+.k-insp__cover {
+  display: block;
+  max-width: 76%;
+  max-height: 250px;
+  border-radius: 6px;
+  object-fit: contain;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+}
+.k-insp__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.k-insp__kv {
+  margin: 0;
+}
+.k-insp__kv > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.k-insp__kv dt {
+  color: var(--kg-dim);
+}
+.k-insp__kv dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  color: var(--kg-fg);
+}
+.k-insp__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: auto 0;
+  padding: 0 12px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--kg-dim);
+}
+.k-insp__empty p {
+  margin: 0;
+}
+.k-insp__empty-ic {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Tooltip layer (end of <body>) ── */
+.k-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font: 500 12.5px/16px var(--k-font);
+  white-space: nowrap;
+  color: var(--kg-fg);
+  background: var(--kg-tip);
+  -webkit-backdrop-filter: var(--kg-tip-blur);
+  backdrop-filter: var(--kg-tip-blur);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 10px 24px -8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.k-tip.is-measuring {
+  visibility: hidden;
+  transition: none;
+}
+.k-tip.is-on {
+  visibility: visible;
+  opacity: 1;
+}
+.k-tip kbd {
+  display: inline-flex;
+}
+.k-tip kbd[hidden] {
+  display: none;
+}
+html.kaona-calm .k-tip,
+html.kaona-lite .k-tip {
+  transition: none;
+}
+
+/* ── Menus: translucent glass that blurs only what it covers ── */
+.k-app-shell--desk .k-menu {
+  background: var(--kg-menu);
+  -webkit-backdrop-filter: var(--kg-menu-blur);
+  backdrop-filter: var(--kg-menu-blur);
+  border-color: transparent;
+  box-shadow: var(--kg-menu-edge);
+}
+/* Menus of the Kaona kit: tuned from here, the vendored kit stays untouched */
+.kselect.kaona-select-layer {
+  --ks-glass: var(--kg-menu);
+  --ks-shadow: var(--kg-menu-edge);
+}
+.kselect.kaona-select-layer .kselect__menu {
+  -webkit-backdrop-filter: var(--kg-menu-blur);
+  backdrop-filter: var(--kg-menu-blur);
+}
+
+
+/* Shortcuts use the app font, never the monospace Tailwind puts on kbd */
+kbd {
+  font-family: var(--k-font);
+}
+
+/* ═══════════ Soft light theme: pearl grey, no pure white surface ═══════════
+   The tokens of theme-g.css switch with html[data-theme="light"]. The Tailwind colour variables
+   flip so the utilities written for the dark base (text-white, bg-white/5, border-white/10,
+   zinc-*) read on a light one; pale chromatic steps used as text turn deep. */
+html[data-theme='light'] {
+  --kg-tint: #d6bd4f;
+  --kg-wc-close-ink: #d12a3a;
+  --k-fg: #1c1e24;
+  --k-muted: rgba(28, 30, 36, 0.68);
+  --k-dim: rgba(28, 30, 36, 0.5);
+  --k-panel: rgba(255, 255, 255, 0.3);
+  --k-panel-2: rgba(255, 255, 255, 0.58);
+  --k-panel-3: rgba(255, 255, 255, 0.7);
+  --k-line: rgba(28, 32, 42, 0.1);
+  --k-line-strong: rgba(28, 32, 42, 0.18);
+  --k-accent-rgb: 133, 117, 49;
+  color-scheme: light;
+  --color-white: #1c1e24;
+  --color-black: #f4f5f8;
+  --color-amber-100: oklch(47.3% 0.137 46.201);
+  --color-amber-200: oklch(55.5% 0.163 48.998);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-cyan-200: oklch(52% 0.105 223.128);
+  --color-cyan-300: oklch(52% 0.105 223.128);
+  --color-emerald-200: oklch(50.8% 0.118 165.612);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-400: oklch(57.7% 0.245 27.325);
+  --color-rose-300: oklch(51.4% 0.222 16.935);
+  --color-rose-400: oklch(58.6% 0.253 17.585);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-400: oklch(58.8% 0.158 241.966);
+  --color-violet-300: oklch(49.6% 0.265 301.924);
+  --color-slate-300: oklch(37% 0.013 285.805);
+  --color-slate-400: oklch(44.2% 0.017 285.786);
+  --color-slate-500: oklch(50% 0.017 285.786);
+}
+html[data-theme='light'] body {
+  color: var(--k-fg);
+}
+html[data-theme='light'] .bg-white {
+  background-color: #fff;
+}
+html[data-theme='light'] .k-btn--primary {
+  background: var(--kg-tint-soft);
+}
+html[data-theme='light'] .k-insp__page {
+  background: #ecebe6;
+  box-shadow: 0 8px 20px -10px rgba(30, 35, 55, 0.4);
+}
+html[data-theme='light'] .k-tip {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 10px 24px -8px rgba(30, 35, 55, 0.3);
+}
+html[data-theme='light'] .k-glass-modal {
+  background: rgba(244, 245, 248, 0.6);
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: var(--kg-menu-edge);
+}
+html[data-theme='light'] .k-wc__dot svg {
+  stroke: rgba(0, 0, 0, 0.6);
+}
+html[data-theme='light'] .kselect {
+  --ks-fg: rgba(28, 30, 36, 0.94);
+  --ks-dim: rgba(28, 30, 36, 0.6);
+  --ks-solid: rgba(240, 241, 245, 0.97);
+  --ks-btn: rgba(255, 255, 255, 0.45);
+  --ks-btn-hi: rgba(255, 255, 255, 0.7);
+  --ks-hover: rgba(20, 24, 34, 0.06);
+  --ks-edge: rgba(28, 32, 42, 0.12);
+  color-scheme: light;
+}
+
+/* Quick tools: as many columns as the content island holds without cutting a label */
+.k-hub .grid.lg\:grid-cols-4 {
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+}
+
+/* Files explorer: it fills the content island, below a strip that holds the window controls */
+@media (min-width: 768px) {
+  .k-gshell.is-files .k-main {
+    padding-top: 36px;
+  }
+}
+.k-gshell.is-files .k-main__brand.brand {
+  padding-top: 0;
+}
+
+/* Rounded window (Windows): the page draws the shape of the transparent window. The radius is the
+   island margin plus the island radius, so the corners stay concentric. */
+html[data-round='1'],
+html[data-round='1'] body,
+html[data-round='1'] #root {
+  background: transparent;
+}
+html[data-round='1'] .k-app-shell--desk {
+  border-radius: calc(var(--kg-gap) + var(--kg-island-radius));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+html[data-round='1'][data-theme='light'] .k-app-shell--desk {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 0 0 1px rgba(28, 32, 42, 0.12);
+}
+.k-rz {
+  position: fixed;
+  z-index: 3500;
+  -webkit-app-region: no-drag;
+}
+.k-rz--n, .k-rz--s { left: 14px; right: 14px; height: 6px; cursor: ns-resize; }
+.k-rz--e, .k-rz--w { top: 14px; bottom: 14px; width: 6px; cursor: ew-resize; }
+.k-rz--n { top: 0; }
+.k-rz--s { bottom: 0; }
+.k-rz--e { right: 0; }
+.k-rz--w { left: 0; }
+.k-rz--ne, .k-rz--nw, .k-rz--se, .k-rz--sw { width: 14px; height: 14px; }
+.k-rz--ne { top: 0; right: 0; cursor: nesw-resize; }
+.k-rz--sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.k-rz--nw { top: 0; left: 0; cursor: nwse-resize; }
+.k-rz--se { bottom: 0; right: 0; cursor: nwse-resize; }
+
+/* Resize grips on the inner edge of the side panels: drag to resize, double click to reset */
+.k-grip {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 5;
+}
+.k-grip--end {
+  inset-inline-end: 0;
+}
+.k-grip--start {
+  inset-inline-start: 0;
+}
+.k-grip:hover,
+html.k-resizing .k-grip {
+  background: linear-gradient(90deg, transparent 3px, var(--kg-tint-line) 3px, var(--kg-tint-line) 5px, transparent 5px);
+}
+html.k-resizing,
+html.k-resizing * {
+  cursor: ew-resize !important;
+  user-select: none;
+}
+.is-rail .k-side .k-grip {
+  display: none;
+}
+
+/* ═══════════ Frosted glass for the existing .k-btn family ═══════════
+   Same material as .k-liquid (aura-g.css): flat, heavily blurred, a nearly invisible edge. The compact
+   .k-btn takes the small geometry (32 px, corners of 9 px). Ghost buttons stay flat. */
+.k-btn,
+.k-btn-accent {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--kg-fg);
+  font-weight: 500;
+  transition: background 0.3s, transform 0.35s cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+.k-btn:hover:not(:disabled),
+.k-btn-accent:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  filter: none;
+}
+.k-btn:active:not(:disabled),
+.k-btn-accent:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 0.12s;
+}
+.k-btn--primary,
+.k-btn--soft,
+.k-btn-accent,
+.k-btn.is-active {
+  background: color-mix(in srgb, var(--kg-tint) 13%, rgba(255, 255, 255, 0.05));
+  color: var(--kg-fg);
+}
+.k-btn--primary:hover:not(:disabled),
+.k-btn--soft:hover:not(:disabled),
+.k-btn-accent:hover:not(:disabled),
+.k-btn.is-active:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--kg-tint) 18%, rgba(255, 255, 255, 0.06));
+  border: 0;
+}
+.k-btn--soft svg,
+.k-btn.is-active svg {
+  color: var(--kg-tint-ink);
+}
+.k-btn--ghost,
+.k-btn-ghost {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--kg-muted);
+  transition: background 0.3s, color 0.3s;
+}
+.k-btn--ghost:hover:not(:disabled),
+.k-btn-ghost:hover:not(:disabled) {
+  background: var(--kg-hover);
+  color: var(--kg-fg);
+}
+html[data-theme='light'] .k-btn,
+html[data-theme='light'] .k-btn-accent {
+  color: #1c1e24;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 34, 0.07);
+}
+html[data-theme='light'] .k-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.72);
+}
+html[data-theme='light'] .k-btn--primary,
+html[data-theme='light'] .k-btn--soft,
+html[data-theme='light'] .k-btn-accent,
+html[data-theme='light'] .k-btn.is-active {
+  background: color-mix(in srgb, var(--kg-tint) 16%, rgba(255, 255, 255, 0.55));
+}
+html[data-theme='light'] .k-btn--ghost,
+html[data-theme='light'] .k-btn-ghost {
+  color: var(--kg-muted);
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-btn,
+  .k-btn-accent {
+    transition: none;
+  }
+}
+/* A frosted button inside a blurred panel would only see the panel's paint: it stays flat there */
+.fixed.inset-0 .k-btn,
+.fixed.inset-0 .k-btn-accent,
+.k-rec__box .k-btn {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Icon-only buttons: the same 32 px square, same corners */
+.k-btn.k-btn--icon {
+  width: 32px;
+  padding: 0;
+  aspect-ratio: auto;
+  justify-content: center;
+}
+
+/* Sliding choice (kit pills): a glass pad with a tinted bottom line, not a full frame */
+.k-pill-accent,
+.k-pill-soft {
+  --kpill-bg: rgba(255, 255, 255, 0.1);
+  --kpill-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --kpill-radius: 8px;
+}
+.k-pill-accent[role='tablist'] {
+  --kpill-radius: 9px;
+}
+html[data-theme='light'] .k-pill-accent,
+html[data-theme='light'] .k-pill-soft {
+  --kpill-bg: rgba(255, 255, 255, 0.7);
+}
+
+/* The label offset of aura-g.css is for Helvetica Neue; the app font (Inter) is already centred */
+.k-aura > .k-lab,
+.k-aura-lab,
+.k-liquid > .k-lab {
+  transform: none;
+}
+.k-aura--sm > .k-lab {
+  transform: translateY(0.84px);
+}
+.k-liquid--sm > .k-lab {
+  transform: translateY(0.84px);
+}
+/* A glass button inside a blurred panel would only see the panel's paint: it stays flat there */
+.k-glass-modal .k-liquid,
+.k-rec__box .k-liquid {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Bubble selector: compact size, and the app font (Inter) needs no label offset */
+.k-seg > button > .k-lab {
+  transform: none;
+}
+.k-seg--sm {
+  padding: 2px;
+  border-radius: 10px;
+}
+.k-seg--sm > button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  gap: 4px;
+}
+.k-seg--sm > .k-seg__th {
+  top: 2px;
+  height: 26px;
+  border-radius: 8px;
+}
+.k-seg--icons > button {
+  width: 30px;
+  padding: 0;
+}
+.k-seg--icons > button svg {
+  width: 14px;
+  height: 14px;
+}
+.k-seg--fill {
+  display: flex;
+  width: 100%;
+}
+.k-seg--fill > button {
+  flex: 1;
+}
+.k-seg {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.k-seg > button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--kg-tint) 70%, transparent);
+  outline-offset: -2px;
+}
+
+/* Shortcut recorder, its right-click entry and the dot + word status */
+.k-ctx {
+  position: fixed;
+  z-index: 4000;
+  min-width: 200px;
+  padding: 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--k-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  backdrop-filter: blur(24px) saturate(1.3);
+  box-shadow: var(--kg-island-edge);
+}
+.k-ctx__i {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--kg-fg);
+  font: 500 12px/1 var(--kg-font, inherit);
+  text-align: start;
+  cursor: pointer;
+}
+.k-ctx__i:hover,
+.k-ctx__i:focus-visible {
+  background: color-mix(in srgb, var(--kg-fg) 8%, transparent);
+  outline: none;
+}
+.k-ctx__i svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--kg-muted);
+}
+.k-rec {
+  position: fixed;
+  inset: 0;
+  z-index: 4100;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 10, 14, 0.4);
+}
+.k-rec__box {
+  width: min(420px, calc(100vw - 32px));
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.k-rec__t {
+  margin: 0;
+  font: 600 14px/1.3 var(--kg-font, inherit);
+  color: var(--kg-fg);
+}
+.k-rec__p,
+.k-rec__h {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--kg-muted);
+}
+.k-rec__pad {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kg-fg) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kg-fg) 8%, transparent);
+}
+.k-rec__ph {
+  color: var(--kg-muted);
+  font-size: 20px;
+}
+.k-rec__msg {
+  margin: 0;
+  min-height: 16px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: transparent;
+}
+.k-rec__msg.is-on {
+  color: #e0a34a;
+}
+.k-rec__chk {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--kg-fg);
+}
+.k-rec__chk input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.k-rec__box-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kg-fg) 24%, transparent);
+  background: color-mix(in srgb, var(--kg-fg) 4%, transparent);
+}
+.k-rec__chk input:checked + .k-rec__box-mark {
+  background: color-mix(in srgb, var(--kg-tint) 80%, transparent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230b0c10' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.4 7 11.4 12 5.2'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+  box-shadow: none;
+}
+.k-rec__chk input:focus-visible + .k-rec__box-mark {
+  outline: 2px solid color-mix(in srgb, var(--kg-tint) 70%, transparent);
+  outline-offset: 2px;
+}
+.k-rec__chk-t {
+  display: block;
+  font-weight: 500;
+}
+.k-rec__chk-d {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--kg-muted);
+}
+.k-rec__act {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.k-rec__sp {
+  flex: 1;
+}
+.k-rec__act .k-liquid[disabled] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.k-rec__reset-gap {
+  width: 66px;
+}
+.k-dot-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--kg-muted);
+}
+.k-dot-word > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kg-tint);
+}
+.k-dot-word.is-bad {
+  color: #e0a34a;
+}
+.k-dot-word.is-bad > i {
+  background: #e0a34a;
+}
+html[data-theme='light'] .k-rec {
+  background: rgba(40, 46, 60, 0.22);
+}
+.k-rec__box {
+  background: color-mix(in srgb, var(--k-bg) 80%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.3);
+  backdrop-filter: blur(28px) saturate(1.3);
+  border-radius: var(--kg-island-radius);
+}
+
+/* ═══════════ Shared finishing ═══════════ */
+/* One text size and weight on every button and bubble, in the app font */
+.k-btn,
+.k-btn-accent,
+.k-btn-ghost,
+.k-liquid,
+.k-aura {
+  font-family: var(--kg-font, inherit);
+  font-weight: 500;
+}
+.k-btn,
+.k-btn-accent,
+.k-btn-ghost {
+  font-size: 12.5px;
+}
+.k-seg > button {
+  font-family: var(--kg-font, inherit);
+}
+
+/* A toggle button that is on: slightly brighter glass, no underline */
+.k-btn[aria-pressed='true'],
+.k-liquid[aria-pressed='true'],
+.k-aura[aria-pressed='true'] {
+  color: var(--kg-fg);
+  background: rgba(255, 255, 255, 0.13);
+}
+html[data-theme='light'] .k-btn[aria-pressed='true'],
+html[data-theme='light'] .k-liquid[aria-pressed='true'],
+html[data-theme='light'] .k-aura[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* A switch that is on: tinted glass, not a flat fill */
+html .ktoggle[aria-checked='true'] {
+  background: color-mix(in srgb, var(--kg-tint) 52%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kg-tint) 55%, transparent);
+}
+
+/* Option card: glass, the selection shows by the background */
+.k-opt {
+  height: auto;
+  min-height: 40px;
+  padding: 9px 14px;
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.k-opt > .k-lab {
+  transform: none;
+}
+
+/* Slider: thin glass track, a small round thumb */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+  accent-color: initial;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--kg-tint) 45%, transparent) var(--fill, 0%), rgba(255, 255, 255, 0.12) var(--fill, 0%));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.82);
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+input[type='range']:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--kg-tint) 60%, transparent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+html[data-theme='light'] input[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--kg-tint) 60%, transparent) var(--fill, 0%), rgba(20, 24, 34, 0.14) var(--fill, 0%));
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 34, 0.1);
+}
+html[data-theme='light'] input[type='range']::-webkit-slider-thumb {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 3px rgba(20, 24, 34, 0.35), inset 0 0 0 1px rgba(20, 24, 34, 0.15);
+}
+
+.k-btn.k-opt {
+  height: auto;
+  border-radius: 12px;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.k-btn.k-opt > .k-lab {
+  min-width: 0;
+}
+/* Theme preview: the real background of the theme and two panel strips */
+.k-theme-prev {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+html[data-theme='light'] .k-theme-prev {
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 34, 0.18);
+}
+.k-theme-prev i {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: 9px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.k-theme-prev i + i {
+  left: 16px;
+  right: 4px;
+  width: auto;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Text-only buttons keep a line box of 1.2 so their label sits on the vertical centre */
+button {
+  line-height: 1.2;
+}
+/* A solid accent fill on a choice button becomes tinted glass */
+[class*='bg-[var(--k-accent)] text-'] {
+  background: color-mix(in srgb, var(--kg-tint) 22%, rgba(255, 255, 255, 0.05));
+  color: var(--kg-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kg-tint) 35%, transparent);
+}
+
+/* Block buttons: the line box is trimmed to the letter shapes, so the label is centred on its pill */
+button:not(.k-btn):not(.k-liquid):not(.k-aura):not(.k-seg > button):not(:has(> div)) {
+  text-box: trim-both cap alphabetic;
+}
+
+/* Modals: translucent glass over the live page. The scrim only dims (a blurred scrim would leave the
+   modal nothing to blur), and the dialog carries the blur, a fine edge and no glow. */
+html[data-surface-blur] .fixed.inset-0[class*='backdrop-blur'] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.k-glass-modal,
+.fixed.inset-0 > div[style*='--k-bg-raised'] {
+  background: rgba(22, 24, 30, 0.72) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(1.4);
+  backdrop-filter: blur(32px) saturate(1.4);
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 60px -24px rgba(0, 0, 0, 0.6) !important;
+}
+html[data-theme='light'] .k-glass-modal,
+html[data-theme='light'] .fixed.inset-0 > div[style*='--k-bg-raised'] {
+  background: rgba(245, 246, 250, 0.75) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 20px 50px -24px rgba(20, 24, 34, 0.3) !important;
+}
+
+/* Select: label and chevron on the vertical centre, a glass list now that the scrim no longer blurs */
+.kselect__btn {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.kselect__val {
+  position: relative;
+  top: 0.5px;
+}
+.kselect__chev {
+  position: relative;
+  top: -0.5px;
+}
+html[data-theme]:not([data-theme='light']) .kselect {
+  --ks-glass: rgba(20, 23, 32, 0.55);
+  --ks-solid: rgba(26, 30, 40, 0.7);
+}
+html[data-theme='light'] .kselect {
+  --ks-solid: rgba(240, 241, 245, 0.7);
+}
+
+.k-seg > button > svg {
+  position: relative;
+  top: -0.5px;
+}
+
+/* Option card holding stacked lines: one above the other, aligned to the start */
+.k-btn.k-opt:has(> div) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: start;
+}
+.k-btn.k-opt > div {
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+.k-seg--fill > button {
+  padding-inline: 6px;
+}
+.k-btn.k-opt:has(> div) {
+  padding-inline: 10px;
+}
+.grid-cols-3 > .k-btn.k-opt:has(> div) {
+  padding-inline: 6px;
+}
+.grid-cols-3 > .k-btn.k-opt > div {
+  font-size: 9px;
+}
+
+/* Information chips become secondary text; a state keeps its colour and gets a 6 px dot. Only a real
+   counter (tabular figures) and labels laid over a page keep their own box. */
+:is(span, div):is([class*='rounded-full'], [class*='rounded-md'], [class*='rounded-lg'])[class*='px-'][class*='py-0']:is([class*='text-[9'], [class*='text-[10'], [class*='text-[11px'], [class*='text-xs']):not([class*='absolute']):not([class*='tabular-nums']):not([class*='fixed']) {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+:is(span, div):is([class*='rounded-full'], [class*='rounded-md'], [class*='rounded-lg'])[class*='px-'][class*='py-0']:is([class*='text-[9'], [class*='text-[10'], [class*='text-[11px'], [class*='text-xs']):not([class*='absolute']):not([class*='tabular-nums']):not([class*='fixed']):not([class*='text-emerald']):not([class*='text-amber']):not([class*='text-rose']):not([class*='text-sky']):not([class*='text-violet']):not([class*='text-red']):not([class*='text-green']):not([class*='text-orange']) {
+  color: var(--kg-muted) !important;
+}
+:is(span, div):is([class*='rounded-full'], [class*='rounded-md'], [class*='rounded-lg'])[class*='px-'][class*='py-0']:is([class*='text-emerald'], [class*='text-amber'], [class*='text-rose'], [class*='text-sky'], [class*='text-violet'], [class*='text-red'], [class*='text-green'], [class*='text-orange']):not([class*='absolute']):not([class*='tabular-nums']):not([class*='fixed'])::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+/* Labelled buttons never use the pill shape */
+button[class*='rounded-full'][class*='px-']:not(.k-btn--round) {
+  border-radius: 9px !important;
+}
+
+/* Small chip buttons: a corner radius that stays under their height, never a pill */
+button[class*='rounded-full'][class*='py-0'] {
+  border-radius: 6px !important;
+}

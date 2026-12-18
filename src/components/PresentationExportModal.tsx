@@ -380,41 +380,32 @@ export const PresentationExportModal: React.FC<PresentationExportModalProps> = (
             type="button"
             disabled={isRecordingVideo || isExportingPptx}
             onClick={onClose}
-            className="k-btn p-1.5 rounded-lg text-white/60 hover:text-white disabled:opacity-40"
+            className="k-btn k-btn--icon p-1.5 rounded-lg text-white/60 hover:text-white disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Mode Tabs */}
-        <div className="flex items-center gap-2 px-6 pt-3 pb-2 border-b border-white/8 bg-black/20">
-          <button
+        <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+          <button role="radio" aria-checked={tab === 'pptx'}
             type="button"
             disabled={isRecordingVideo}
             onClick={() => setTab('pptx')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${
-              tab === 'pptx'
-                ? 'bg-[var(--k-accent)] text-[#090b10]'
-                : 'text-white/70 hover:bg-white/8'
-            }`}
           >
-            <Presentation className="h-3.5 w-3.5" />
-            PowerPoint / Keynote (.pptx)
-          </button>
+<Presentation className="h-3.5 w-3.5" />
+<span className="k-lab">PowerPoint / Keynote (.pptx)</span>
+</button>
 
-          <button
+          <button role="radio" aria-checked={tab === 'video'}
             type="button"
             disabled={isExportingPptx}
             onClick={() => setTab('video')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${
-              tab === 'video'
-                ? 'bg-[var(--k-accent)] text-[#090b10]'
-                : 'text-white/70 hover:bg-white/8'
-            }`}
           >
-            <Film className="h-3.5 w-3.5" />
-            Capsule Vidéo Animée (.webm)
-          </button>
+<Film className="h-3.5 w-3.5" />
+<span className="k-lab">Capsule Vidéo Animée (.webm)</span>
+</button>
         </div>
 
         {/* Body */}
@@ -422,14 +413,9 @@ export const PresentationExportModal: React.FC<PresentationExportModalProps> = (
           {tab === 'pptx' ? (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <button
+                <button className="k-btn k-opt w-full" aria-pressed={pptxMode === 'editable-hybrid'}
                   type="button"
                   onClick={() => setPptxMode('editable-hybrid')}
-                  className={`p-4 rounded-xl border text-left transition ${
-                    pptxMode === 'editable-hybrid'
-                      ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.12)]'
-                      : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
-                  }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -445,14 +431,9 @@ export const PresentationExportModal: React.FC<PresentationExportModalProps> = (
                   </p>
                 </button>
 
-                <button
+                <button className="k-btn k-opt w-full" aria-pressed={pptxMode === 'visual-fidelity'}
                   type="button"
                   onClick={() => setPptxMode('visual-fidelity')}
-                  className={`p-4 rounded-xl border text-left transition ${
-                    pptxMode === 'visual-fidelity'
-                      ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.12)]'
-                      : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
-                  }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -619,16 +600,11 @@ export const PresentationExportModal: React.FC<PresentationExportModalProps> = (
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       {TRANSITION_CARDS.map((tr) => (
-                        <button
+                        <button className="k-btn k-opt w-full" aria-pressed={transition === tr.id}
                           key={tr.id}
                           type="button"
                           disabled={isRecordingVideo}
                           onClick={() => setTransition(tr.id)}
-                          className={`p-2.5 rounded-xl border text-left transition ${
-                            transition === tr.id
-                              ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.13)]'
-                              : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05]'
-                          }`}
                         >
                           <div className="text-xs font-semibold text-white">
                             {tr.label}

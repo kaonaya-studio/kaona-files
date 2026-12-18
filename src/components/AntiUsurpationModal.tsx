@@ -163,7 +163,11 @@ export const AntiUsurpationModal: React.FC<AntiUsurpationModalProps> = ({
         await onSavePdfToDisk(res.pdfBytes, outName);
         onNotify(
           `PDF protégé enregistré (${formatBytes(res.pdfBytes.byteLength)}${
-            res.wasSizeCompressed ? ` • Garanti ≤ ${config.targetMaxSizeMb} Mo` : ''
+            res.targetReached === false
+              ? ` • Meilleur résultat, au-dessus de ${config.targetMaxSizeMb} Mo`
+              : res.wasSizeCompressed
+                ? ` • Garanti ≤ ${config.targetMaxSizeMb} Mo`
+                : ''
           })`
         );
       }
@@ -203,7 +207,7 @@ export const AntiUsurpationModal: React.FC<AntiUsurpationModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="k-btn k-btn--ghost p-1.5"
+            className="k-btn k-btn k-btn--icon--ghost p-1.5"
           >
             <X className="h-4 w-4" />
           </button>
@@ -214,35 +218,26 @@ export const AntiUsurpationModal: React.FC<AntiUsurpationModalProps> = ({
           {/* Left Column: Settings & Pieces */}
           <div className="lg:col-span-7 space-y-4">
             {/* Mode Switcher */}
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-black/35 p-1 border border-white/10">
-              <button
+            <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+              <button role="radio" aria-checked={mode === 'active-workspace'}
                 type="button"
                 disabled={!hasActiveDoc}
                 onClick={() => setMode('active-workspace')}
-                className={`flex items-center justify-center gap-2 rounded-lg py-2 px-3 font-semibold transition ${
-                  mode === 'active-workspace'
-                    ? 'bg-[rgba(var(--k-accent-rgb),0.18)] text-[var(--k-accent)] border border-[var(--k-accent)]/40'
-                    : 'text-[var(--k-muted)] hover:text-white disabled:opacity-35'
-                }`}
               >
-                <FileCheck2 className="h-3.5 w-3.5" />
-                <span>PDF ouvert ({pages.length} p.)</span>
-              </button>
-              <button
+<FileCheck2 className="h-3.5 w-3.5" />
+<span className="k-lab"><span>PDF ouvert ({pages.length} p.)</span></span>
+</button>
+              <button role="radio" aria-checked={mode === 'multi-pieces'}
                 type="button"
                 onClick={() => {
                   setMode('multi-pieces');
                   setConfig((prev) => ({ ...prev, generateCoverSummaryPage: true }));
                 }}
-                className={`flex items-center justify-center gap-2 rounded-lg py-2 px-3 font-semibold transition ${
-                  mode === 'multi-pieces'
-                    ? 'bg-[rgba(var(--k-accent-rgb),0.18)] text-[var(--k-accent)] border border-[var(--k-accent)]/40'
-                    : 'text-[var(--k-muted)] hover:text-white'
-                }`}
               >
-                <FolderPlus className="h-3.5 w-3.5" />
-                <span>Assembler un dossier (CNI, Paies…)</span>
-              </button>
+<FolderPlus className="h-3.5 w-3.5" />
+<span className="k-lab"><span>Assembler un dossier (CNI, Paies…)</span></span>
+</button>
             </div>
 
             {/* Context Presets */}
@@ -250,9 +245,10 @@ export const AntiUsurpationModal: React.FC<AntiUsurpationModalProps> = ({
               <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--k-dim)]">
                 Usage du justificatif
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
                 {ANTI_USURPATION_PRESETS.map((pr) => (
-                  <button
+                  <button role="radio" aria-checked={config.presetId === pr.id}
                     key={pr.id}
                     type="button"
                     onClick={() =>
@@ -262,14 +258,9 @@ export const AntiUsurpationModal: React.FC<AntiUsurpationModalProps> = ({
                         purpose: pr.defaultPurpose,
                       }))
                     }
-                    className={`rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium border transition ${
-                      config.presetId === pr.id
-                        ? 'bg-white/12 border-[var(--k-accent)]/50 text-white'
-                        : 'bg-black/25 border-white/8 text-[var(--k-muted)] hover:text-white'
-                    }`}
                   >
-                    {pr.label}
-                  </button>
+<span className="k-lab">{pr.label}</span>
+</button>
                 ))}
               </div>
             </div>
@@ -429,7 +420,7 @@ export const AntiUsurpationModal: React.FC<AntiUsurpationModalProps> = ({
                   Taille maximale garantie (Portails CAF / Impôts / Banques)
                 </span>
                 <span className="text-[10.5px] font-mono text-[var(--k-accent)]">
-                  {config.targetMaxSizeMb ? `Garanti ≤ ${config.targetMaxSizeMb} Mo` : 'Sans limite'}
+                  {config.targetMaxSizeMb ? `Cible ≤ ${config.targetMaxSizeMb} Mo` : 'Sans limite'}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">

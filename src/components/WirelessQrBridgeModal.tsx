@@ -270,7 +270,7 @@ export const WirelessQrBridgeModal: React.FC<WirelessQrBridgeModalProps> = ({
           <button
             type="button"
             onClick={handleClose}
-            className="k-btn-ghost w-8 h-8 rounded-lg flex items-center justify-center"
+            className="k-btn k-btn--icon-ghost w-8 h-8 rounded-lg flex items-center justify-center"
           >
             <X className="w-4 h-4" />
           </button>
@@ -416,7 +416,7 @@ export const WirelessQrBridgeModal: React.FC<WirelessQrBridgeModalProps> = ({
                       type="button"
                       onClick={startSession}
                       title={isFr ? 'Régénérer un jeton de session neuf' : 'Regenerate session token'}
-                      className="k-btn p-1.5 rounded-lg"
+                      className="k-btn k-btn--icon p-1.5 rounded-lg"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                     </button>

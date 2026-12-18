@@ -9,7 +9,10 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { createBrowserSignIn, approvalUrl, CODE_TTL_MS, APP_ID } = require('../electron/kaona-browser-signin.cjs');
+const { createBrowserSignIn, approvalUrl: buildApprovalUrl, CODE_TTL_MS, APP_ID } = require('../electron/kaona-browser-signin.cjs');
+
+const PAGE = 'www.example.com/id/approve';
+const approvalUrl = (code, locale) => buildApprovalUrl(code, locale, PAGE);
 const { createKaonaAccount, readIsAdmin, SESSION_FILE } = require('../electron/kaona-account.cjs');
 
 const CODE = 'ABCD-EFGH';
@@ -58,6 +61,7 @@ function harness(options = {}) {
       if (options.open) await options.open();
     },
     deviceName: () => 'Kaona Files (test)',
+    approvePage: PAGE,
     onSession: (res) => {
       log.sessions.push(res);
     },
@@ -73,8 +77,8 @@ function harness(options = {}) {
 
 test('flux navigateur : app kaona-files, code affiché, pollToken jamais hors du processus', async () => {
   assert.equal(APP_ID, 'kaona-files');
-  assert.equal(approvalUrl(CODE, 'en'), 'https://kaona.lucasmoreau.fr/id/approve#code=ABCD-EFGH');
-  assert.equal(approvalUrl(CODE, 'fr'), 'https://kaona.lucasmoreau.fr/id/approve?lang=fr#code=ABCD-EFGH');
+  assert.equal(approvalUrl(CODE, 'en'), 'https://www.example.com/id/approve#code=ABCD-EFGH');
+  assert.equal(approvalUrl(CODE, 'fr'), 'https://www.example.com/id/approve?lang=fr#code=ABCD-EFGH');
 
   const h = harness();
   assert.deepEqual(await h.flow.start('en'), { ok: true });
@@ -85,7 +89,7 @@ test('flux navigateur : app kaona-files, code affiché, pollToken jamais hors du
   assert.deepEqual(h.log.opened, [approvalUrl(CODE, 'en')]);
   assert.ok(!h.log.opened[0].includes(POLL), 'poll token never in the URL');
   const state = h.flow.getState();
-  assert.deepEqual(state.browserSignIn, { code: CODE, page: 'kaona.lucasmoreau.fr/id/approve', browserOpened: true });
+  assert.deepEqual(state.browserSignIn, { code: CODE, page: PAGE, browserOpened: true });
   assert.ok(!JSON.stringify(state).includes(POLL), 'poll token never sent to the window');
   await h.timers.fire();
   assert.deepEqual(h.log.requests[1], { route: '/v1/auth/device-code/poll', body: { pollToken: POLL } });
@@ -176,6 +180,7 @@ function makeAccount(dir, api, { safe = fakeSafe(), timers = fakeTimers(), signI
     userDataDir: dir,
     safeStorage: safe,
     apiBase: 'https://kaona-api.example',
+    approvePage: PAGE,
     fetchImpl: api.fetchImpl,
     openExternal: async () => {},
     deviceName: () => 'Kaona Files (test)',

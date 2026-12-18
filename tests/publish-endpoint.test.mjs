@@ -1,11 +1,11 @@
 // node --test tests/publish-endpoint.test.mjs: the address scripts/publish-release.mjs chooses.
+// Same cases as kaona-capture/scripts/publish-endpoint.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  PUBLIC_API,
   parseAdminUrl,
   resolvePublishTarget,
   resolveUpdatesToken,
@@ -18,11 +18,12 @@ import {
 } from "../scripts/publish-endpoint.mjs";
 
 const ADMIN = "https://admin.example.net";
+const PUBLIC_API = "https://api.example.com";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // No file of the machine running the tests may decide a result.
 const noFile = () => "";
 const files = (map) => (file) => map[path.basename(file)] || "";
-const target = (env, options) => resolvePublishTarget(env, { readFile: noFile, ...options });
+const target = (env, options) => resolvePublishTarget({ KAONA_API_URL: PUBLIC_API, ...env }, { readFile: noFile, ...options });
 
 test("without KAONA_API_ADMIN_URL: public address, as before", () => {
   assert.deepEqual(target({}), { base: PUBLIC_API, via: "public", readBase: PUBLIC_API });
@@ -62,11 +63,11 @@ test("an unusable admin address is refused, never replaced by the public address
 test("admin address: the variable first, then the file named by KAONA_API_ADMIN_URL_FILE", () => {
   const readFile = files({ "admin-url.txt": `﻿${ADMIN}\r\n` });
   const fileEnv = { KAONA_API_ADMIN_URL_FILE: "/secrets/admin-url.txt" };
-  assert.deepEqual(resolvePublishTarget(fileEnv, { readFile }), { base: ADMIN, via: "admin", readBase: PUBLIC_API });
-  assert.equal(resolvePublishTarget({ ...fileEnv, KAONA_API_ADMIN_URL: "http://127.0.0.1:8443" }, { readFile }).base, "http://127.0.0.1:8443");
-  assert.throws(() => resolvePublishTarget(fileEnv, { readFile: files({ "admin-url.txt": "admin-host:8443" }) }), /KAONA_API_ADMIN_URL/);
+  assert.deepEqual(resolvePublishTarget({ KAONA_API_URL: PUBLIC_API, ...fileEnv }, { readFile }), { base: ADMIN, via: "admin", readBase: PUBLIC_API });
+  assert.equal(resolvePublishTarget({ KAONA_API_URL: PUBLIC_API, ...fileEnv, KAONA_API_ADMIN_URL: "http://127.0.0.1:8443" }, { readFile }).base, "http://127.0.0.1:8443");
+  assert.throws(() => resolvePublishTarget({ KAONA_API_URL: PUBLIC_API, ...fileEnv }, { readFile: files({ "admin-url.txt": "admin-host:8443" }) }), /KAONA_API_ADMIN_URL/);
   let read = 0;
-  assert.equal(resolvePublishTarget({}, { readFile: () => (read++, ADMIN) }).via, "public", "no file by default");
+  assert.equal(resolvePublishTarget({ KAONA_API_URL: PUBLIC_API }, { readFile: () => (read++, ADMIN) }).via, "public", "no file by default");
   assert.equal(read, 0, "nothing read without KAONA_API_ADMIN_URL_FILE");
 });
 
@@ -143,11 +144,16 @@ test("publish-release.mjs sends installer, .sig and manifest to the same chosen 
 
 test("the publication and signing files describe usage only, no infrastructure or personal path", () => {
   const files = ["scripts/publish-endpoint.mjs", "scripts/publish-release.mjs", "scripts/sign-update.mjs", "scripts/sign-notarize-macos.sh"];
-  const banned = /\.tauri\b|127\.0\.0\.1:\d/i;
+  const banned = /tailnet|tailscale|cloudflare|\bnas\b|\.tauri|\.kaona-secrets|127\.0\.0\.1:\d/i;
   for (const file of files) {
     const text = fs.readFileSync(path.join(root, file), "utf8");
     assert.doesNotMatch(text, banned, file);
-    // Keys and tokens come from variables only: no default location under the home folder.
-    assert.doesNotMatch(text, file.endsWith(".sh") ? /\$HOME\/|~\/\./ : /homedir/, file);
+    // Update keys and tokens come from variables only (the App Store Connect key keeps Apple's own folder).
+    assert.doesNotMatch(text, file.endsWith(".sh") ? /\$HOME\/\.(?!appstoreconnect\/)/ : /homedir/, file);
   }
+});
+
+test("without a public address the script stops, it has no default", () => {
+  assert.throws(() => resolvePublishTarget({}, { readFile: noFile }), /KAONA_API_URL/);
+  assert.throws(() => resolvePublishTarget({ KAONA_API_URL: "  " }, { readFile: noFile }), /KAONA_API_URL/);
 });

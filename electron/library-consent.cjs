@@ -3,7 +3,8 @@
 // Drives of the Library. A drive is listed in the sidebar but is not a root until the
 // user has said yes in a native dialog, once per drive; the answer is kept in the app's data.
 // The home folder, the known folders and the folders added through the system dialog need no
-// question. No Electron here: the dialog is passed in.
+// question. Without this, the roots covered C: to Z: and the page could read any document of
+// the computer. No Electron here: the dialog is passed in.
 
 const fs = require('fs');
 const path = require('path');

@@ -559,7 +559,7 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
     if (!srcCanvas) return;
     const detected = autoDetectDocumentQuadCorners(srcCanvas);
     setScanConfig((prev) => ({ ...prev, quad: detected }));
-    onShowToast('✨ 4 coins de la feuille détectés automatiquement !');
+    onShowToast('4 coins de la feuille détectés automatiquement !');
   };
 
   const handleBuildScanA4Pdf = async (
@@ -635,67 +635,62 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
             </button>
           </div>
 
-          <div className="flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
             <button
               type="button"
               onClick={() => setTab('smartphone-scan')}
-              className={`k-btn text-xs py-1.5 px-2.5 shrink-0 ${
-                tab === 'smartphone-scan' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'smartphone-scan'}
             >
-              <Smartphone className="h-3.5 w-3.5 text-cyan-300" />
-              Scan Photo A4
-            </button>
+<Smartphone className="h-3.5 w-3.5 text-cyan-300" />
+<span className="k-lab">Scan Photo A4</span>
+</button>
             <button
               type="button"
               onClick={() => setTab('fonts-colors')}
-              className={`k-btn text-xs py-1.5 px-2.5 shrink-0 ${
-                tab === 'fonts-colors' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'fonts-colors'}
             >
-              <Pipette className="h-3.5 w-3.5 text-fuchsia-300" />
-              Polices &amp; Pipette
-            </button>
+<Pipette className="h-3.5 w-3.5 text-fuchsia-300" />
+<span className="k-lab">Polices &amp; Pipette</span>
+</button>
             <button
               type="button"
               onClick={() => setTab('tables')}
-              className={`k-btn text-xs py-1.5 px-2.5 shrink-0 ${
-                tab === 'tables' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'tables'}
             >
-              <Table className="h-3.5 w-3.5 text-emerald-400" />
-              Tableaux CSV
-            </button>
+<Table className="h-3.5 w-3.5 text-emerald-400" />
+<span className="k-lab">Tableaux CSV</span>
+</button>
             <button
               type="button"
               onClick={() => setTab('facturx-files')}
-              className={`k-btn text-xs py-1.5 px-2.5 shrink-0 ${
-                tab === 'facturx-files' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'facturx-files'}
             >
-              <Receipt className="h-3.5 w-3.5 text-amber-300" />
-              Factur-X &amp; HD
-            </button>
+<Receipt className="h-3.5 w-3.5 text-amber-300" />
+<span className="k-lab">Factur-X &amp; HD</span>
+</button>
             <button
               type="button"
               onClick={() => setTab('recto-verso')}
-              className={`k-btn text-xs py-1.5 px-2.5 shrink-0 ${
-                tab === 'recto-verso' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'recto-verso'}
             >
-              <IdCard className="h-3.5 w-3.5 text-sky-400" />
-              Recto-Verso CNI
-            </button>
+<IdCard className="h-3.5 w-3.5 text-sky-400" />
+<span className="k-lab">Recto-Verso CNI</span>
+</button>
             <button
               type="button"
               onClick={() => setTab('smart-split')}
-              className={`k-btn text-xs py-1.5 px-2.5 shrink-0 ${
-                tab === 'smart-split' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'smart-split'}
             >
-              <Scissors className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-              Découpage &amp; Éco
-            </button>
+<Scissors className="h-3.5 w-3.5 text-[var(--k-accent)]" />
+<span className="k-lab">Découpage &amp; Éco</span>
+</button>
           </div>
         </div>
 
@@ -718,26 +713,25 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
                   <button
                     type="button"
                     onClick={() => setScanSourceMode('active-page')}
-                    className={`k-btn text-xs py-1.5 px-3 ${
-                      scanSourceMode === 'active-page' ? 'is-active' : ''
-                    }`}
+                    role="radio"
+ aria-checked={scanSourceMode === 'active-page'}
                   >
-                    📄 Page active (Page {activePageIndex + 1})
-                  </button>
+<span className="k-lab">Page active (Page {activePageIndex + 1})</span>
+</button>
                   <button
                     type="button"
                     onClick={() => scanPhotoInputRef.current?.click()}
-                    className={`k-btn text-xs py-1.5 px-3 ${
-                      scanSourceMode === 'uploaded-photo' ? 'is-active' : ''
-                    }`}
+                    role="radio"
+ aria-checked={scanSourceMode === 'uploaded-photo'}
                   >
-                    <Upload className="h-3.5 w-3.5 text-cyan-300" />
-                    Importer une photo smartphone…
-                  </button>
+<Upload className="h-3.5 w-3.5 text-cyan-300" />
+<span className="k-lab">Importer une photo smartphone…</span>
+</button>
                   <input
                     ref={scanPhotoInputRef}
                     type="file"
@@ -751,7 +745,7 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                     className="k-btn k-btn--soft text-xs py-1.5 px-3"
                   >
                     <Wand2 className="h-3.5 w-3.5 text-amber-300" />
-                    ✨ Auto-Détecter les 4 coins
+                    Auto-Détecter les 4 coins
                   </button>
                 </div>
               </div>
@@ -847,7 +841,7 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
               {/* Dual Interactive Canvas: Left = 4-Corner Crop Source | Right = Live Flattened A4 Result */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Left: Source with Interactive 4 Corners */}
-                <div className="k-glass-card p-4 flex flex-col items-center space-y-2">
+                <div className="k-glass-card p-4 flex flex-col items-center space-y-2 min-w-0 overflow-hidden">
                   <div className="w-full flex items-center justify-between text-xs">
                     <span className="font-semibold text-white">
                       1. Cadrage 4 Coins (Glisse les 4 poignées)
@@ -867,7 +861,7 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                   </div>
 
                   <div
-                    className="relative inline-block rounded-xl overflow-hidden border border-white/15 bg-black/60 select-none"
+                    className="relative inline-block max-w-full rounded-xl overflow-hidden border border-white/15 bg-black/60 select-none touch-none"
                     onPointerMove={(e) => {
                       if (!draggingCorner) return;
                       const rect = e.currentTarget.getBoundingClientRect();
@@ -895,7 +889,7 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                   >
                     <canvas
                       ref={scanSourceCanvasRef}
-                      className="block max-h-[360px] w-auto object-contain"
+                      className="block max-h-[360px] max-w-full h-auto w-auto object-contain"
                     />
 
                     {/* SVG Polygon Overlay connecting the 4 corners */}
@@ -953,7 +947,7 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                 </div>
 
                 {/* Right: Live Warped & Cleaned A4 Result */}
-                <div className="k-glass-card p-4 flex flex-col items-center space-y-2">
+                <div className="k-glass-card p-4 flex flex-col items-center space-y-2 min-w-0 overflow-hidden">
                   <div className="w-full flex items-center justify-between text-xs">
                     <span className="font-semibold text-emerald-300">
                       2. Aperçu en direct du Scan A4 Redressé & Nettoyé
@@ -963,10 +957,10 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                     </span>
                   </div>
 
-                  <div className="rounded-xl overflow-hidden border border-white/15 bg-white shadow-xl">
+                  <div className="max-w-full rounded-xl overflow-hidden border border-white/15 bg-white shadow-xl">
                     <canvas
                       ref={scanPreviewCanvasRef}
-                      className="block max-h-[360px] w-auto object-contain"
+                      className="block max-h-[360px] max-w-full h-auto w-auto object-contain"
                     />
                   </div>
                 </div>
@@ -1105,7 +1099,7 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                           {smp.fontFamilyClean && (
                             <div className="pt-1 border-t border-white/10 text-[11px] text-amber-200">
                               <span className="font-semibold">
-                                🔤 {smp.fontFamilyClean}
+                                {smp.fontFamilyClean}
                               </span>{' '}
                               {smp.fontSizePt ? `• ${smp.fontSizePt} pt` : ''}
                               {smp.textSample && (
@@ -1233,18 +1227,18 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                 <>
                   {/* Table selector pills + Export Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
                       {tables.map((t, idx) => (
                         <button
                           key={t.id}
                           type="button"
                           onClick={() => setSelectedTableIdx(idx)}
-                          className={`k-btn text-xs py-1.5 px-3 ${
-                            idx === selectedTableIdx ? 'is-active' : ''
-                          }`}
+                          role="radio"
+ aria-checked={idx === selectedTableIdx}
                         >
-                          Page {t.pageNumber} — {t.rowCount} lignes × {t.columnCount} col.
-                        </button>
+<span className="k-lab">Page {t.pageNumber} — {t.rowCount} lignes × {t.columnCount} col.</span>
+</button>
                       ))}
                     </div>
 
@@ -1293,7 +1287,7 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                   {/* Interactive Editable Table Preview */}
                   {activeTable && (
                     <div className="k-glass-card overflow-x-auto border border-white/10">
-                      <table className="w-full text-left border-collapse text-xs">
+                      <table className="w-full text-start border-collapse text-xs">
                         <thead>
                           <tr className="bg-white/10 border-b border-white/15">
                             <th className="py-2 px-3 text-[10px] font-mono text-[var(--k-dim)] w-10">
@@ -1601,7 +1595,7 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                                 prev.filter((a) => a.id !== att.id)
                               )
                             }
-                            className="k-btn k-btn--ghost p-1 text-rose-400"
+                            className="k-btn k-btn k-btn--icon--ghost p-1 text-rose-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1705,18 +1699,18 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                 </div>
 
                 {/* Layout Mode Switcher */}
-                <div className="flex items-center gap-1.5">
+                <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
                   <button
                     type="button"
                     onClick={() =>
                       setRvConfig({ ...rvConfig, layoutMode: 'single-a4' })
                     }
-                    className={`k-btn text-xs py-1.5 px-3 ${
-                      rvConfig.layoutMode === 'single-a4' ? 'is-active' : ''
-                    }`}
+                    role="radio"
+ aria-checked={rvConfig.layoutMode === 'single-a4'}
                   >
-                    📄 Planche 1 Page A4 (Recto + Verso réunis)
-                  </button>
+<span className="k-lab">Planche 1 Page A4 (Recto + Verso réunis)</span>
+</button>
                   <button
                     type="button"
                     onClick={() =>
@@ -1725,14 +1719,11 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                         layoutMode: 'two-pages-recto-verso',
                       })
                     }
-                    className={`k-btn text-xs py-1.5 px-3 ${
-                      rvConfig.layoutMode === 'two-pages-recto-verso'
-                        ? 'is-active'
-                        : ''
-                    }`}
+                    role="radio"
+ aria-checked={rvConfig.layoutMode === 'two-pages-recto-verso'}
                   >
-                    📑 Mode 2 Pages (Page 1 = Recto, Page 2 = Verso)
-                  </button>
+<span className="k-lab">Mode 2 Pages (Page 1 = Recto, Page 2 = Verso)</span>
+</button>
                 </div>
               </div>
 
@@ -1759,7 +1750,8 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="k-seg k-seg--sm k-seg--fill" role="radiogroup">
+<span className="k-seg__th" />
                     <button
                       type="button"
                       onClick={() =>
@@ -1768,35 +1760,30 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                           rectoSourceType: 'workspace-page',
                         })
                       }
-                      className={`k-btn text-[11px] py-1.5 justify-center ${
-                        rvConfig.rectoSourceType === 'workspace-page'
-                          ? 'is-active'
-                          : ''
-                      }`}
+                      role="radio"
+ aria-checked={rvConfig.rectoSourceType === 'workspace-page'}
                     >
-                      Page du PDF
-                    </button>
+<span className="k-lab">Page du PDF</span>
+</button>
                     <button
                       type="button"
                       onClick={() => rectoUploadRef.current?.click()}
-                      className={`k-btn text-[11px] py-1.5 justify-center ${
-                        rvConfig.rectoSourceType === 'upload' ? 'is-active' : ''
-                      }`}
+                      role="radio"
+ aria-checked={rvConfig.rectoSourceType === 'upload'}
                     >
-                      <Upload className="h-3 w-3" />
-                      Importer image
-                    </button>
+<Upload className="h-3 w-3" />
+<span className="k-lab">Importer image</span>
+</button>
                     <button
                       type="button"
                       onClick={() =>
                         setRvConfig({ ...rvConfig, rectoSourceType: 'none' })
                       }
-                      className={`k-btn text-[11px] py-1.5 justify-center ${
-                        rvConfig.rectoSourceType === 'none' ? 'is-active' : ''
-                      }`}
+                      role="radio"
+ aria-checked={rvConfig.rectoSourceType === 'none'}
                     >
-                      Vide
-                    </button>
+<span className="k-lab">Vide</span>
+</button>
                   </div>
                   <input
                     ref={rectoUploadRef}
@@ -1881,7 +1868,8 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="k-seg k-seg--sm k-seg--fill" role="radiogroup">
+<span className="k-seg__th" />
                     <button
                       type="button"
                       onClick={() =>
@@ -1890,35 +1878,30 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                           versoSourceType: 'workspace-page',
                         })
                       }
-                      className={`k-btn text-[11px] py-1.5 justify-center ${
-                        rvConfig.versoSourceType === 'workspace-page'
-                          ? 'is-active'
-                          : ''
-                      }`}
+                      role="radio"
+ aria-checked={rvConfig.versoSourceType === 'workspace-page'}
                     >
-                      Page du PDF
-                    </button>
+<span className="k-lab">Page du PDF</span>
+</button>
                     <button
                       type="button"
                       onClick={() => versoUploadRef.current?.click()}
-                      className={`k-btn text-[11px] py-1.5 justify-center ${
-                        rvConfig.versoSourceType === 'upload' ? 'is-active' : ''
-                      }`}
+                      role="radio"
+ aria-checked={rvConfig.versoSourceType === 'upload'}
                     >
-                      <Upload className="h-3 w-3" />
-                      Importer image
-                    </button>
+<Upload className="h-3 w-3" />
+<span className="k-lab">Importer image</span>
+</button>
                     <button
                       type="button"
                       onClick={() =>
                         setRvConfig({ ...rvConfig, versoSourceType: 'none' })
                       }
-                      className={`k-btn text-[11px] py-1.5 justify-center ${
-                        rvConfig.versoSourceType === 'none' ? 'is-active' : ''
-                      }`}
+                      role="radio"
+ aria-checked={rvConfig.versoSourceType === 'none'}
                     >
-                      Vide
-                    </button>
+<span className="k-lab">Vide</span>
+</button>
                   </div>
                   <input
                     ref={versoUploadRef}
@@ -2147,12 +2130,12 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                   >
                     <option value="normal">Couleurs Originales (Standard)</option>
                     <option value="eco-ink">
-                      🌱 Mode Éco-Encre (-45% de toner à l’impression)
+                      Mode Éco-Encre (-45% de toner à l’impression)
                     </option>
                     <option value="grayscale">Niveaux de gris</option>
                     <option value="scanner-bw">Scanner Contraste N&B</option>
                     <option value="bw-1bit">
-                      ⬛ Noir & Blanc Binaire Pur (1-bit ultra-léger)
+                      Noir & Blanc Binaire Pur (1-bit ultra-léger)
                     </option>
                   </KaonaSelect>
                 </div>
@@ -2201,37 +2184,32 @@ export const SmartStudioModal: React.FC<SmartStudioModalProps> = ({
                     [
                       {
                         id: 'by-chapters',
-                        title: '📑 Par Chapitres du Sommaire',
+                        title: 'Par Chapitres du Sommaire',
                         sub: `${bookmarks.length} chapitre(s) détecté(s)`,
                       },
                       {
                         id: 'by-max-size-mb',
-                        title: '⚖️ Par Poids Maximal (Mo)',
+                        title: 'Par Poids Maximal (Mo)',
                         sub: 'Idéal portails ANTS / Impôts',
                       },
                       {
                         id: 'every-n-pages',
-                        title: '🔢 Toutes les N pages',
+                        title: 'Toutes les N pages',
                         sub: 'Découpage régulier',
                       },
                       {
                         id: 'custom-ranges',
-                        title: '✏️ Plages sur mesure',
+                        title: 'Plages sur mesure',
                         sub: 'Ex: 1-2, 3-5, 6',
                       },
                     ] as const
                   ).map((m) => (
-                    <button
+                    <button className="k-btn k-opt w-full" aria-pressed={splitConfig.mode === m.id}
                       key={m.id}
                       type="button"
                       onClick={() =>
                         setSplitConfig({ ...splitConfig, mode: m.id })
                       }
-                      className={`k-glass-card p-3 text-left transition ${
-                        splitConfig.mode === m.id
-                          ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)]'
-                          : ''
-                      }`}
                     >
                       <div className="text-xs font-semibold text-white">
                         {m.title}

@@ -26,6 +26,7 @@ import type {
 import { getPdfjsProxy, renderPageToCanvas } from './pdfEngine';
 import { getLocalTesseractWorkerOptions } from './tesseractConfig';
 import { isPdfPasswordProtectionAvailable } from './platformFeatures';
+import { SERVICES } from '../config/services';
 
 /**
  * 1. QR CODE GENERATOR (High-DPI transparent/white PNG ready to place on any PDF page)
@@ -44,7 +45,7 @@ export async function generateQrCodeBadgeDataUrl(options: {
   } = options;
 
   const qrCanvas = document.createElement('canvas');
-  await QRCode.toCanvas(qrCanvas, content.trim() || 'https://kaona.lucasmoreau.fr', {
+  await QRCode.toCanvas(qrCanvas, content.trim() || SERVICES.site, {
     width: 420,
     margin: 2,
     color: {

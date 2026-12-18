@@ -117,7 +117,7 @@ export const ArchiveModal: React.FC<Props> = (props) => {
           {mode === 'view' && entries && (
             <div className="text-xs text-white/45 shrink-0">{Z('entries', { count: entries.length, size: formatBytes(total) })}</div>
           )}
-          <button type="button" onClick={onClose} disabled={Boolean(progress)} className="ml-auto k-btn k-btn--ghost p-1.5" aria-label={Z('close')} title={Z('close')}>
+          <button type="button" onClick={onClose} disabled={Boolean(progress)} className="ml-auto k-btn k-btn k-btn--icon--ghost p-1.5" aria-label={Z('close')} title={Z('close')}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -163,7 +163,7 @@ export const ArchiveModal: React.FC<Props> = (props) => {
                 <div className="p-8 text-sm text-white/50 flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /></div>
               ) : (
                 <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-[#0d1018] text-white/45 text-left">
+                  <thead className="sticky top-0 bg-[#0d1018] text-white/45 text-start">
                     <tr className="border-b border-white/8">
                       <th className="w-8" />
                       <th className="px-2 py-1.5 font-medium">{Z('colName')}</th>

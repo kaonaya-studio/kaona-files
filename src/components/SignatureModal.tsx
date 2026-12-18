@@ -326,35 +326,26 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
-              <div className="hidden sm:flex rounded-xl bg-black/40 p-1 border border-white/10">
-                <button
+              <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+                <button role="radio" aria-checked={category === 'signature'}
                   type="button"
                   onClick={() => {
                     setCategory('signature');
                     if (typedText === 'M. D.') setTypedText('Marie Dupont');
                   }}
-                  className={`px-3 py-1 text-xs font-medium rounded-lg transition ${
-                    category === 'signature'
-                      ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                      : 'text-[var(--k-muted)] hover:text-white'
-                  }`}
                 >
-                  Signature complète
-                </button>
-                <button
+<span className="k-lab">Signature complète</span>
+</button>
+                <button role="radio" aria-checked={category === 'initials'}
                   type="button"
                   onClick={() => {
                     setCategory('initials');
                     if (typedText === 'Marie Dupont') setTypedText('M. D.');
                   }}
-                  className={`px-3 py-1 text-xs font-medium rounded-lg transition ${
-                    category === 'initials'
-                      ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                      : 'text-[var(--k-muted)] hover:text-white'
-                  }`}
                 >
-                  Paraphe / Initiales
-                </button>
+<span className="k-lab">Paraphe / Initiales</span>
+</button>
               </div>
 
               <button
@@ -367,35 +358,26 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:hidden rounded-xl bg-black/45 p-1 border border-white/10">
-            <button
+          <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+            <button role="radio" aria-checked={category === 'signature'}
               type="button"
               onClick={() => {
                 setCategory('signature');
                 if (typedText === 'M. D.') setTypedText('Marie Dupont');
               }}
-              className={`py-1.5 text-xs font-medium rounded-lg transition ${
-                category === 'signature'
-                  ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                  : 'text-[var(--k-muted)]'
-              }`}
             >
-              Signature complète
-            </button>
-            <button
+<span className="k-lab">Signature complète</span>
+</button>
+            <button role="radio" aria-checked={category === 'initials'}
               type="button"
               onClick={() => {
                 setCategory('initials');
                 if (typedText === 'Marie Dupont') setTypedText('M. D.');
               }}
-              className={`py-1.5 text-xs font-medium rounded-lg transition ${
-                category === 'initials'
-                  ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                  : 'text-[var(--k-muted)]'
-              }`}
             >
-              Paraphe / Initiales
-            </button>
+<span className="k-lab">Paraphe / Initiales</span>
+</button>
           </div>
         </div>
 
@@ -511,43 +493,29 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
 
           {/* Mode Tabs + Ink Color Picker */}
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex rounded-xl bg-black/40 p-1 border border-white/10 gap-1">
-              <button
+            <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+              <button role="radio" aria-checked={mode === 'lettered'}
                 type="button"
                 onClick={() => setMode('lettered')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${
-                  mode === 'lettered'
-                    ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                    : 'text-[var(--k-muted)] hover:text-white'
-                }`}
               >
-                <Type className="h-3.5 w-3.5" />
-                Calligraphiée (Clavier)
-              </button>
-              <button
+<Type className="h-3.5 w-3.5" />
+<span className="k-lab">Calligraphiée (Clavier)</span>
+</button>
+              <button role="radio" aria-checked={mode === 'drawn'}
                 type="button"
                 onClick={() => setMode('drawn')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${
-                  mode === 'drawn'
-                    ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                    : 'text-[var(--k-muted)] hover:text-white'
-                }`}
               >
-                <PenTool className="h-3.5 w-3.5" />
-                Manuscrite (Souris / Stylet)
-              </button>
-              <button
+<PenTool className="h-3.5 w-3.5" />
+<span className="k-lab">Manuscrite (Souris / Stylet)</span>
+</button>
+              <button role="radio" aria-checked={mode === 'uploaded'}
                 type="button"
                 onClick={() => setMode('uploaded')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${
-                  mode === 'uploaded'
-                    ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                    : 'text-[var(--k-muted)] hover:text-white'
-                }`}
               >
-                <Upload className="h-3.5 w-3.5" />
-                Photo / Scan détouré
-              </button>
+<Upload className="h-3.5 w-3.5" />
+<span className="k-lab">Photo / Scan détouré</span>
+</button>
             </div>
 
             {/* Ink Colors */}
@@ -633,15 +601,10 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
                   {SIGNATURE_FONTS.map((f) => {
                     const isSelected = selectedFontId === f.id;
                     return (
-                      <button
+                      <button className="k-btn k-opt w-full" aria-pressed={isSelected}
                         key={f.id}
                         type="button"
                         onClick={() => setSelectedFontId(f.id)}
-                        className={`k-glass-card flex flex-col justify-between p-3 text-left transition ${
-                          isSelected
-                            ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)]'
-                            : ''
-                        }`}
                       >
                         <div className="flex items-center justify-between w-full mb-1.5">
                           <span className="text-[11px] font-medium text-[var(--k-muted)]">
@@ -723,7 +686,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
               <div className="relative rounded-2xl border border-white/15 bg-white overflow-hidden shadow-inner">
                 <div className="pointer-events-none absolute inset-x-10 bottom-12 border-b border-slate-300 flex items-end justify-between pb-1">
                   <span className="text-xs font-serif italic text-slate-400">
-                    ✕ Signez naturellement au-dessus de la ligne
+                    Signez naturellement au-dessus de la ligne
                   </span>
                   <span className="text-[10px] font-mono uppercase tracking-widest text-slate-300">
                     Lissage Bézier Haute Précision

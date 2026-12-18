@@ -175,13 +175,13 @@ export const RenameModal: React.FC<RenameModalProps> = ({ entries, existingByDir
           <span className="text-[11px] font-semibold text-white/80 flex-1 truncate">
             {index + 1}. {R(label)}
           </span>
-          <button type="button" className="k-btn k-btn--ghost p-1" onClick={() => moveRule(index, -1)} disabled={index === 0} title={R('moveUp')} aria-label={R('moveUp')}>
+          <button type="button" className="k-btn k-btn k-btn--icon--ghost p-1" onClick={() => moveRule(index, -1)} disabled={index === 0} title={R('moveUp')} aria-label={R('moveUp')}>
             <ArrowUp className="h-3 w-3" />
           </button>
-          <button type="button" className="k-btn k-btn--ghost p-1" onClick={() => moveRule(index, 1)} disabled={index === rules.length - 1} title={R('moveDown')} aria-label={R('moveDown')}>
+          <button type="button" className="k-btn k-btn k-btn--icon--ghost p-1" onClick={() => moveRule(index, 1)} disabled={index === rules.length - 1} title={R('moveDown')} aria-label={R('moveDown')}>
             <ArrowDown className="h-3 w-3" />
           </button>
-          <button type="button" className="k-btn k-btn--ghost p-1" onClick={() => setRules((rs) => rs.filter((r) => r.id !== rule.id))} title={R('removeRule')} aria-label={R('removeRule')}>
+          <button type="button" className="k-btn k-btn k-btn--icon--ghost p-1" onClick={() => setRules((rs) => rs.filter((r) => r.id !== rule.id))} title={R('removeRule')} aria-label={R('removeRule')}>
             <Trash2 className="h-3 w-3" />
           </button>
         </div>
@@ -319,7 +319,7 @@ export const RenameModal: React.FC<RenameModalProps> = ({ entries, existingByDir
           <PenLine className="h-4 w-4 text-[var(--k-accent)]" />
           <div className="text-sm font-semibold text-white">{R('title')}</div>
           <div className="text-xs text-white/45">{R('items', { count: entries.length })}</div>
-          <button type="button" onClick={onClose} disabled={busy} className="ml-auto k-btn k-btn--ghost p-1.5" aria-label={R('close')} title={R('close')}>
+          <button type="button" onClick={onClose} disabled={busy} className="ml-auto k-btn k-btn k-btn--icon--ghost p-1.5" aria-label={R('close')} title={R('close')}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -328,7 +328,7 @@ export const RenameModal: React.FC<RenameModalProps> = ({ entries, existingByDir
           {/* Preview */}
           <div className="flex-1 min-w-0 overflow-auto">
             <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-[#0d1018] text-white/45 text-left">
+              <thead className="sticky top-0 bg-[#0d1018] text-white/45 text-start">
                 <tr className="border-b border-white/8">
                   <th className="px-3 py-1.5 font-medium w-1/2">{R('colOld')}</th>
                   <th className="w-4" />

@@ -17,11 +17,11 @@ export interface ThemePaletteBase {
 }
 
 export const KAONA_THEME_PALETTES: Record<KaonaThemeId, ThemePaletteBase> = {
-  // Default theme: subtly tinted with the Kaona Files icon's olive (#9a9341). A warm near-black
-  // background and an olive ambient glow; the blue accent keeps controls readable.
+  // Default theme: the gold of the Kaona Files icon (#d6bd4f) tints the window glow, the active
+  // entry and the main button, over a warm near-black background.
   glass: {
     bg: '#0d0d09',
-    accent: '#3b82f6',
+    accent: '#d6bd4f',
     accent2: '#6f6a2e',
   },
   aura: {
@@ -38,6 +38,12 @@ export const KAONA_THEME_PALETTES: Record<KaonaThemeId, ThemePaletteBase> = {
     bg: '#000000',
     accent: '#3b82f6',
     accent2: '#60a5fa',
+  },
+  // Soft light: pearl grey, never paper white; the accent is darkened to read on light glass.
+  light: {
+    bg: '#d3d6dd',
+    accent: '#85752f',
+    accent2: '#6f6a2e',
   },
   violet: {
     bg: '#110d1b',
@@ -142,15 +148,17 @@ export function resolveAppearanceTokens(
   const bgHex = prefs.customBgColor
     ? clampSafeDarkBackgroundHex(prefs.customBgColor)
     : base.bg;
+  // The accent does not follow the theme: without a chosen one it is the Kaona Files gold.
+  const accentBase = KAONA_THEME_PALETTES[theme === 'light' ? 'light' : 'glass'];
   const accentHex = prefs.customAccentColor
     ? clampSafeAccentHex(prefs.customAccentColor)
-    : base.accent;
+    : accentBase.accent;
 
   const bgRgb = hexToRgb(bgHex, { r: 9, g: 11, b: 16 });
   const accentRgb = hexToRgb(accentHex, { r: 59, g: 130, b: 246 });
   const accent2Rgb = prefs.customAccentColor
     ? deriveSecondaryAccent(accentRgb)
-    : hexToRgb(base.accent2, { r: 28, g: 52, b: 158 });
+    : hexToRgb(accentBase.accent2, { r: 28, g: 52, b: 158 });
 
   const modalBgHex = rgbToHex({
     r: Math.min(255, bgRgb.r + 7),
@@ -214,6 +222,8 @@ export function applyAppearanceToDocument(
   );
   root.style.setProperty('--k-glass-blur', `${tokens.blurPx}px`);
   root.style.setProperty('--k-accent', tokens.accentHex);
+  if (prefs.customAccentColor) root.style.setProperty('--kg-tint', tokens.accentHex);
+  else root.style.removeProperty('--kg-tint');
   root.style.setProperty(
     '--k-accent-rgb',
     `${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}`

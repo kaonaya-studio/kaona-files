@@ -6,12 +6,11 @@
 // - On disk, the token is written only sealed by the system keystore (safeStorage: DPAPI,
 //   Keychain, libsecret). Without a real keystore (or Linux "basic_text"), the session is kept
 //   in memory only and asked again at the next launch: never a clear-text token on disk.
-// - The session lives in this app's own data folder only.
+// - Kaona Files never reads the session file or the database of another Kaona app.
 // - Sign-out closes the session on the server (/v1/auth/logout), then deletes it here, and says
 //   when the server could not be reached.
-// - No automatic network request in the first minutes after launch:
-//   a stored session is read from disk only; /v1/auth/me is asked later, or when the person
-//   opens the account settings.
+// - At launch a stored session is read from disk only; /v1/auth/me is asked once the app has
+//   settled (STARTUP_SETTLE_MS), or at once when the person opens the account settings.
 //
 // Electron, the network and the timers are injected, so this module is tested without them.
 
@@ -21,7 +20,8 @@ const { createBrowserSignIn } = require("./kaona-browser-signin.cjs");
 
 const SESSION_FILE = "kaona-files-session.json";
 const SEALED_MARKER = "kaona-files-sealed-v1";
-const AUTO_NETWORK_DELAY_MS = 5 * 60 * 1000;
+// Automatic requests wait for the app to finish opening, staggered within the first 30 seconds.
+const STARTUP_SETTLE_MS = 20 * 1000;
 const REQUEST_TIMEOUT_MS = 10000;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
@@ -101,6 +101,7 @@ async function unseal(raw, safeStorage) {
  * @param {string} deps.userDataDir
  * @param {object} deps.safeStorage  Electron's safeStorage
  * @param {string} deps.apiBase  kaona-api, https only
+ * @param {string} [deps.approvePage]  "host/path" of the browser approval page; empty: browser sign-in unavailable
  * @param {typeof fetch} [deps.fetchImpl]
  * @param {(url: string) => Promise<unknown>} deps.openExternal
  * @param {() => string} deps.deviceName
@@ -110,20 +111,21 @@ function createKaonaAccount({
   userDataDir,
   safeStorage,
   apiBase,
+  approvePage = "",
   fetchImpl = globalThis.fetch,
   openExternal,
   deviceName,
   onChange = () => {},
   now = Date.now,
   platform = process.platform,
-  autoNetworkDelayMs = AUTO_NETWORK_DELAY_MS,
+  startupSettleMs = STARTUP_SETTLE_MS,
   signInTimers,
   setTimer = setTimeout,
   clearTimer = clearTimeout,
 }) {
   const base = typeof apiBase === "string" && /^https:\/\//i.test(apiBase) ? apiBase.replace(/\/+$/, "") : "";
   const sessionFile = path.join(userDataDir, SESSION_FILE);
-  const autoNetworkAllowedAt = now() + autoNetworkDelayMs;
+  const autoNetworkAllowedAt = now() + startupSettleMs;
 
   // { token, user: {email, handle}, expiresAt, isAdmin }
   let session = null;
@@ -193,7 +195,7 @@ function createKaonaAccount({
         return;
       }
       if (!(await canEncrypt(safeStorage, platform))) {
-        // Memory only: never a clear-text token on disk. An existing session file is removed.
+        // Memory only: never a clear-text token on disk. A former file goes too.
         persisted = false;
         if (fs.existsSync(sessionFile)) fs.unlinkSync(sessionFile);
         return;
@@ -258,6 +260,7 @@ function createKaonaAccount({
       await openExternal(url);
     },
     deviceName: () => deviceName(),
+    approvePage,
     onSession: (res) => adopt(res),
     revoke: (token) => revokeToken(token),
     onChange: () => emit(),
@@ -379,7 +382,7 @@ function createKaonaAccount({
 
 module.exports = {
   SESSION_FILE,
-  AUTO_NETWORK_DELAY_MS,
+  STARTUP_SETTLE_MS,
   createKaonaAccount,
   readIsAdmin,
   canEncrypt,

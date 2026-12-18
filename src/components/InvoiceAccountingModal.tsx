@@ -132,7 +132,7 @@ export const InvoiceAccountingModal: React.FC<InvoiceAccountingModalProps> = ({
       return;
     }
     const res = await window.kaonaDesktop.pickLocalFiles({
-      title: 'Sélectionner des factures à trier / renommer — Kaona Files',
+      title: 'Kaona Files',
       extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp'],
     });
     if (res.canceled || !res.files || res.files.length === 0) return;
@@ -278,7 +278,7 @@ export const InvoiceAccountingModal: React.FC<InvoiceAccountingModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="k-btn k-btn--ghost p-1.5"
+            className="k-btn k-btn k-btn--icon--ghost p-1.5"
           >
             <X className="h-4 w-4" />
           </button>
@@ -436,7 +436,7 @@ export const InvoiceAccountingModal: React.FC<InvoiceAccountingModalProps> = ({
 
               {/* Editable Table */}
               <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/30">
-                <table className="w-full text-left border-collapse">
+                <table className="w-full text-start border-collapse">
                   <thead>
                     <tr className="border-b border-white/10 bg-white/[0.04] text-[10.5px] uppercase tracking-wider text-[var(--k-dim)]">
                       <th className="py-2.5 px-2.5 w-8"><KaonaDrawnCheck className="h-3 w-3" animate={false} /></th>

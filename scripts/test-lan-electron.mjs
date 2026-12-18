@@ -1,5 +1,5 @@
 // Runs the kaona-lan/1 and QR bridge tests inside the Electron runtime (BoringSSL), not only in
-// the system Node (OpenSSL), so the TLS behaviour is tested in the runtime that ships.
+// the system Node (OpenSSL): the study requires the TLS behaviour to be proven where it ships.
 // Uses node_modules/electron, or the binary named by ELECTRON_BIN (e.g. in a git worktree whose
 // node_modules has no downloaded Electron).
 import { spawnSync } from 'node:child_process';

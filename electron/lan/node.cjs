@@ -1,17 +1,21 @@
 'use strict';
 
-// A kaona-lan/1 node: listening, pairing windows, sending and receiving (phase 1).
+// A kaona-lan/1 node: listening, pairing windows, sending and receiving (phase 1), and the
+// direct side of share links (a file anyone with the link may fetch while the share is open).
 // No Electron dependency: every human decision (pairing, consent) and every system service
 // (protected folders, free space, received-file mark) is injected, so two nodes run side by side
 // in a plain Node test on loopback.
 
 const EventEmitter = require('events');
 const crypto = require('crypto');
+const fs = require('fs');
 const channel = require('./channel.cjs');
 const pairing = require('./pairing.cjs');
 const transfer = require('./transfer.cjs');
 const { deviceIdShort, deviceIdText } = require('./x509.cjs');
 const { displaySafe } = require('./paths.cjs');
+const shareLink = require('./share-link.cjs');
+const sharePolicy = require('./share-policy.cjs');
 
 const { LanError, sameId } = channel;
 const PROTO = 'kaona-lan/1';
@@ -25,6 +29,14 @@ const NODE_LIMITS = Object.freeze({
   // each pairing message before the dialogs (pair, pair-commit, pair-reveal) must arrive within
   // this, whatever trickles in meanwhile; a miss counts as a failure
   pairingStepMs: 10 * 1000,
+  // share links
+  shareTtlMs: 24 * 60 * 60 * 1000,
+  shareMaxFetches: 5,
+  shareMaxFailures: 20,
+  fetchPerMinutePerIp: 5,
+  maxShares: 32,
+  // a paired device answering a reachability probe
+  pingMs: 1500,
 });
 
 const LATE = Symbol('late');
@@ -56,7 +68,7 @@ function withTimeout(promise, ms, fallback) {
  * Events: 'peers-changed', 'pairing-changed', 'receive-progress', 'received', 'error'.
  */
 class LanNode extends EventEmitter {
-  constructor({ identity, peers, deviceName = 'Kaona Files', platform = 'unknown', hooks, limits = {}, channelLimits = {}, now = Date.now }) {
+  constructor({ identity, peers, deviceName = 'Kaona', platform = 'unknown', hooks, limits = {}, channelLimits = {}, now = Date.now }) {
     super();
     this.identity = identity;
     this.peers = peers;
@@ -73,6 +85,8 @@ class LanNode extends EventEmitter {
     this.pairAttempts = new Map(); // ip -> [timestamps]
     this.consentBusy = false; // one consent sheet at a time
     this.receivingFrom = new Set(); // one offer per peer
+    this.shares = new Map(); // tag hex -> share
+    this.fetchAttempts = new Map(); // ip -> [timestamps]
   }
 
   get id() {
@@ -135,11 +149,12 @@ class LanNode extends EventEmitter {
     return conn;
   }
 
-  /** A known peer, or an unknown key while a pairing window is open, else nothing. */
+  /** A known peer, or an unknown key while a pairing window or a share is open, else nothing. */
   classify(peerId) {
     if (sameId(peerId, this.id)) return null;
     if (this.peers.find(peerId)) return 'peer';
     if (this.pairingOpen()) return 'pairing';
+    if (this.activeShares().length) return 'share';
     return null;
   }
 
@@ -201,12 +216,18 @@ class LanNode extends EventEmitter {
     }
   }
 
-  pairingRateOk(ip) {
+  /** At most `max` attempts per minute and address; old entries are dropped as they age. */
+  rateOk(map, ip, max) {
     const t = this.now();
-    const list = (this.pairAttempts.get(ip) || []).filter((x) => t - x < 60 * 1000);
+    for (const [k, v] of map) if (!v.some((x) => t - x < 60 * 1000)) map.delete(k);
+    const list = (map.get(ip) || []).filter((x) => t - x < 60 * 1000);
     list.push(t);
-    this.pairAttempts.set(ip, list);
-    return list.length <= this.L.pairingPerMinutePerIp;
+    map.set(ip, list);
+    return list.length <= max;
+  }
+
+  pairingRateOk(ip) {
+    return this.rateOk(this.pairAttempts, ip, this.L.pairingPerMinutePerIp);
   }
 
   async decide(promise) {
@@ -252,6 +273,13 @@ class LanNode extends EventEmitter {
     const hello = await withTimeout(conn.next('hello'), this.L.firstMessageMs, null);
     if (!hello || hello.proto !== PROTO) throw new LanError('bad-hello');
     const peer = kind === 'peer' ? this.peers.find(conn.peerId) : null;
+    if (hello.op === 'ping') {
+      if (!peer) throw new LanError('not-paired');
+      await conn.send({ t: 'hello', proto: PROTO, caps: [] });
+      conn.end();
+      return undefined;
+    }
+    if (hello.op === 'fetch') return this.serveShare(conn, hello);
     if (hello.op === 'send') {
       if (!peer) throw new LanError('not-paired');
       await conn.send({ t: 'hello', proto: PROTO, caps: [] });
@@ -486,6 +514,169 @@ class LanNode extends EventEmitter {
     }
   }
 
+  // ---- reachability of a paired device --------------------------------------------------------
+  /** True when the paired peer answers at one of `addresses` within L.pingMs (tried at once). */
+  async ping(peerIdHex, addresses) {
+    const peer = this.peers.get(peerIdHex);
+    if (!peer || !addresses || !addresses.length) return false;
+    const expectedId = Buffer.from(peer.id, 'hex');
+    const one = async (a) => {
+      const conn = this.track(
+        await channel.connect({ identity: this.identity, host: a.host, port: a.port, expectedId, limits: { ...this.channelLimits, handshakeMs: this.L.pingMs } })
+      );
+      try {
+        await conn.send({ t: 'hello', proto: PROTO, op: 'ping', caps: [] });
+        await conn.next('hello');
+        return true;
+      } finally {
+        conn.destroy();
+      }
+    };
+    const tries = addresses.slice(0, 4).map((a) => withTimeout(one(a).catch(() => false), this.L.pingMs, false));
+    return (await Promise.all(tries)).some(Boolean);
+  }
+
+  // ---- share links: the sender ---------------------------------------------------------------
+  activeShares() {
+    const t = this.now();
+    for (const [k, sh] of this.shares) if (t >= sh.expiresAt) this.closeShare(k);
+    return [...this.shares.values()];
+  }
+
+  /**
+   * Opens a share of one file: whoever has the link may fetch it directly while it is open,
+   * at most `maxFetches` times (1 when `single`), until `ttlMs`. Resolves
+   * { key, token, sha256, tag, expiresAt } (the token stays in memory only).
+   */
+  async openShare(filePath, { ttlMs = this.L.shareTtlMs, maxFetches = this.L.shareMaxFetches, single = false } = {}) {
+    if (this.activeShares().length >= this.L.maxShares) throw new LanError('too-many-shares');
+    const listing = transfer.enumerateForSend([filePath]);
+    if (listing.entries.length !== 1 || listing.entries[0].kind !== 'file') throw new LanError('not-a-file');
+    const sha256 = await hashFile(listing.entries[0].abs);
+    const token = crypto.randomBytes(16);
+    const tag = shareLink.shareTag(token);
+    const key = tag.toString('hex');
+    const share = {
+      key,
+      token,
+      tag,
+      sha256,
+      listing,
+      name: listing.entries[0].rel,
+      size: listing.entries[0].size,
+      expiresAt: this.now() + Math.min(Math.max(1000, ttlMs), this.L.shareTtlMs),
+      remaining: single ? 1 : Math.max(1, Math.min(100, maxFetches)),
+      single,
+      busy: 0,
+      failures: 0,
+      fetches: [],
+    };
+    this.shares.set(key, share);
+    this.emit('shares-changed');
+    return { key, token, sha256, tag, expiresAt: share.expiresAt };
+  }
+
+  /** What "My shares" lists: never the token. */
+  listShares() {
+    return this.activeShares().map((sh) => ({
+      key: sh.key,
+      name: sh.name,
+      size: sh.size,
+      expiresAt: sh.expiresAt,
+      remaining: sh.remaining,
+      single: sh.single,
+      fetches: sh.fetches.slice(),
+    }));
+  }
+
+  closeShare(key) {
+    const sh = this.shares.get(key);
+    if (!sh) return false;
+    sh.token.fill(0);
+    this.shares.delete(key);
+    this.emit('shares-changed');
+    return true;
+  }
+
+  async serveShare(conn, hello) {
+    if (!this.rateOk(this.fetchAttempts, conn.remoteIp, this.L.fetchPerMinutePerIp)) throw new LanError('rate-limited');
+    const refuse = async (reason) => {
+      await conn.send({ t: 'fetch-no', reason }).catch(() => {});
+      conn.end();
+    };
+    const key = typeof hello.share === 'string' && /^[0-9a-f]{32}$/.test(hello.share) ? hello.share : '';
+    const sh = key && this.activeShares().find((x) => x.key === key);
+    if (!sh) return refuse('gone');
+    const expected = shareLink.fetchMac(sh.token, this.id, conn.peerId);
+    if (!pairing.hexEquals(hello.mac, expected)) {
+      sh.failures += 1;
+      if (sh.failures >= this.L.shareMaxFailures) this.closeShare(sh.key);
+      return refuse('bad-link');
+    }
+    if (sh.remaining - sh.busy <= 0) return refuse(sh.single ? 'used' : 'gone');
+    sh.busy += 1;
+    let ok = false;
+    try {
+      await conn.send({ t: 'hello', proto: PROTO, caps: [] });
+      const res = await transfer.sendOffer(conn, sh.listing);
+      ok = res.accepted && res.sent.length === 1;
+    } finally {
+      sh.busy -= 1;
+    }
+    if (!ok || !this.shares.has(sh.key)) return undefined;
+    sh.remaining -= 1;
+    sh.fetches.push({ at: this.now(), by: deviceIdShort(conn.peerId) });
+    this.emit('share-fetched', { key: sh.key, by: deviceIdShort(conn.peerId) });
+    if (sh.remaining <= 0) this.closeShare(sh.key);
+    else this.emit('shares-changed');
+    return undefined;
+  }
+
+  // ---- share links: the receiver -------------------------------------------------------------
+  /**
+   * Fetches the file of a parsed share link (share-link.parseShareLink) from its author.
+   * The person already agreed to look for it on this network. `addresses` (from the link or from
+   * mDNS answers for its tag) are filtered here: private addresses of `locals` (this computer's
+   * listen interfaces), unprivileged ports, four at most. The author's key must match the link;
+   * once its offer is read, `confirm({ name, size, from })` shows what it is and resolves
+   * { accept, destDir }. The file must be one plain visible file with the link's hash and a type
+   * that may travel; nothing else is kept. No pairing is made.
+   */
+  async fetchShare(link, addresses, { locals = [], allowLoopback = false, confirm, onProgress } = {}) {
+    if (!link || !Buffer.isBuffer(link.senderId) || !Buffer.isBuffer(link.token) || !Buffer.isBuffer(link.sha256)) throw new LanError('bad-link');
+    if (typeof confirm !== 'function') throw new LanError('no-confirm');
+    if (sameId(link.senderId, this.id)) throw new LanError('self');
+    const where = shareLink.filterAddresses(addresses, locals, { allowLoopback });
+    if (!where.length) throw new LanError('no-address');
+    // one address after the other, each with a short handshake limit
+    const conn = await this.connectAny(where, { expectedId: link.senderId, limits: { ...this.channelLimits, handshakeMs: 3000 } });
+    try {
+      const mac = shareLink.fetchMac(link.token, link.senderId, this.id).toString('hex');
+      await conn.send({ t: 'hello', proto: PROTO, op: 'fetch', share: shareLink.shareTag(link.token).toString('hex'), mac, caps: [] });
+      const reply = await conn.next(['hello', 'fetch-no']);
+      if (reply.t === 'fetch-no') {
+        const reason = ['gone', 'used', 'bad-link'].includes(reply.reason) ? reply.reason : 'refused';
+        throw new LanError('fetch-refused', reason);
+      }
+      const from = deviceIdShort(link.senderId);
+      const result = await transfer.receiveOffer(conn, {
+        peer: { id: link.senderId.toString('hex'), nickname: '', shortId: from },
+        consent: (summary) => this.decide(confirm({ name: summary.names[0], size: summary.totalBytes, from })),
+        isProtected: this.hooks.isProtected,
+        freeBytes: this.hooks.freeBytes,
+        mark: this.hooks.mark,
+        expectSha256: link.sha256,
+        vet: (file, name) => sharePolicy.vetFile(file, name),
+        onProgress,
+      });
+      if (!result.accepted) throw new LanError('fetch-failed', result.reason || '');
+      if (result.error || result.files.length !== 1) throw new LanError(result.error || 'fetch-failed');
+      return { file: result.files[0] };
+    } finally {
+      conn.destroy();
+    }
+  }
+
   /** Forget the peer and cut its open connections at once. */
   revoke(peerIdHex) {
     const id = Buffer.from(String(peerIdHex), 'hex');
@@ -496,4 +687,15 @@ class LanNode extends EventEmitter {
   }
 }
 
-module.exports = { LanNode, NODE_LIMITS, PROTO };
+/** SHA-256 of a file, read as a stream (never whole in memory). */
+function hashFile(file) {
+  return new Promise((resolve, reject) => {
+    const h = crypto.createHash('sha256');
+    fs.createReadStream(file)
+      .on('error', reject)
+      .on('data', (d) => h.update(d))
+      .on('end', () => resolve(h.digest()));
+  });
+}
+
+module.exports = { LanNode, NODE_LIMITS, PROTO, hashFile };

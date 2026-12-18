@@ -1,4 +1,4 @@
-// What may be moved to the Recycle Bin, what a native
+// Remaining hardening points: what may be moved to the Recycle Bin, what a native
 // confirmation shows, "Free up space" in the Store package, and the licence
 // files that travel with ffmpeg in the Windows builds (LGPL v3).
 import test from 'node:test';

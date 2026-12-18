@@ -139,7 +139,7 @@ export const PhotoMetaModal: React.FC<PhotoMetaModalProps> = ({ paths, onClose, 
             {P('items', { count: paths.length })} · {P('onlyFormats')}
             {infos && <span className={withLocation ? 'text-amber-200/90' : ''}> · {P('withLocation', { count: withLocation })}</span>}
           </div>
-          <button type="button" onClick={onClose} disabled={Boolean(progress)} className="ml-auto k-btn k-btn--ghost p-1.5" aria-label={P('close')} title={P('close')}>
+          <button type="button" onClick={onClose} disabled={Boolean(progress)} className="ml-auto k-btn k-btn k-btn--icon--ghost p-1.5" aria-label={P('close')} title={P('close')}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -150,7 +150,7 @@ export const PhotoMetaModal: React.FC<PhotoMetaModalProps> = ({ paths, onClose, 
               <div className="p-8 text-sm text-white/50 flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{P('reading')}</div>
             ) : (
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-[#0d1018] text-white/45 text-left">
+                <thead className="sticky top-0 bg-[#0d1018] text-white/45 text-start">
                   <tr className="border-b border-white/8">
                     <th className="px-3 py-1.5 font-medium">{P('colFile')}</th>
                     <th className="px-2 py-1.5 font-medium w-[80px]">{P('colLocation')}</th>

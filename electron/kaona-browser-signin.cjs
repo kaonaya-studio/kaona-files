@@ -12,8 +12,7 @@
 // tested without Electron and without a server.
 
 const APP_ID = "kaona-files";
-const APPROVE_PAGE = "kaona.lucasmoreau.fr/id/approve";
-// The server's code alphabet: letters and digits that do not look alike.
+// kaona-api's alphabet (src/pairing.js): eight letters and digits that do not look alike.
 const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}-?[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
 const POLL_TOKEN_RE = /^[A-Za-z0-9_-]{16,200}$/;
 // A code lives five minutes on the server. Counted from here: the server's
@@ -21,9 +20,9 @@ const POLL_TOKEN_RE = /^[A-Za-z0-9_-]{16,200}$/;
 const CODE_TTL_MS = 5 * 60 * 1000;
 
 /** The page only exists in English and French. The code stays in the fragment, out of server logs. */
-function approvalUrl(code, locale) {
+function approvalUrl(code, locale, page) {
   const lang = locale === "fr" ? "?lang=fr" : "";
-  return `https://${APPROVE_PAGE}${lang}#code=${code}`;
+  return `https://${page}${lang}#code=${code}`;
 }
 
 /**
@@ -31,6 +30,7 @@ function approvalUrl(code, locale) {
  * @param {(method: string, route: string, body: object) => Promise<any>} deps.request  kaona-api, errors carry .status
  * @param {(url: string) => Promise<unknown>} deps.openExternal  default browser
  * @param {() => string} deps.deviceName
+ * @param {string} deps.approvePage  "host/path" of the approval page; empty: the sign-in is unavailable
  * @param {(session: {token: string, user: object, expiresAt?: number}) => Promise<void> | void} deps.onSession
  * @param {(token: string) => Promise<unknown>} deps.revoke  closes a session on the server
  * @param {() => void} deps.onChange
@@ -39,6 +39,7 @@ function createBrowserSignIn({
   request,
   openExternal,
   deviceName,
+  approvePage = "",
   onSession,
   revoke,
   onChange,
@@ -56,7 +57,7 @@ function createBrowserSignIn({
     return {
       browserSignIn:
         current && current.code
-          ? { code: current.code, page: APPROVE_PAGE, browserOpened: current.browserOpened }
+          ? { code: current.code, page: approvePage, browserOpened: current.browserOpened }
           : null,
       browserSignInError: error,
     };
@@ -144,6 +145,8 @@ function createBrowserSignIn({
     error = null;
     const attempt = { code: null, pollToken: null, url: null, browserOpened: null, timer: null };
     current = attempt;
+    // Without an approval page the code could not be used: the service is not configured.
+    if (!approvePage) return fail("unavailable");
     onChange();
 
     let res;
@@ -162,7 +165,7 @@ function createBrowserSignIn({
 
     attempt.code = code;
     attempt.pollToken = pollToken;
-    attempt.url = approvalUrl(code, locale);
+    attempt.url = approvalUrl(code, locale, approvePage);
     attempt.deadline = now() + CODE_TTL_MS;
     attempt.intervalMs = Math.min(10, Math.max(2, Number(res.interval) || 3)) * 1000;
     schedule(attempt, attempt.intervalMs);
@@ -184,7 +187,6 @@ function createBrowserSignIn({
 
 module.exports = {
   APP_ID,
-  APPROVE_PAGE,
   CODE_TTL_MS,
   approvalUrl,
   createBrowserSignIn,

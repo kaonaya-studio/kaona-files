@@ -82,8 +82,8 @@ function storedEntry(name, data) {
 }
 
 /**
- * `mb` Mo d'espaces en DEFLATE niveau 9, comme une archive bombe typique (JSZip.generateAsync
- * donnerait le même contenu, ~256 Ko, mais 6 s et 330 Mo pour la fabriquer).
+ * `mb` Mo d'espaces en DEFLATE niveau 9, comme la preuve de concept (qui passait par
+ * JSZip.generateAsync : même contenu, ~256 Ko, mais 6 s et 330 Mo pour la fabriquer).
  * Ici zlib par morceaux de 1 Mo : rapide et sans gros tampon.
  */
 async function deflatedSpaces(mb) {
@@ -122,7 +122,7 @@ test('bombe (256 Mo dans quelques centaines de Ko) : refusée avant décompressi
   ]);
   assert.ok(zipBytes.length < 400 * 1024, `archive de ${zipBytes.length} octets`);
 
-  // Contrôle : JSZip seul accepte cette archive.
+  // Contrôle : JSZip seul accepte bien cette archive (c'est la faille d'origine).
   const raw = await JSZip.loadAsync(zipBytes);
   assert.ok(raw.file('OEBPS/ch1.xhtml'));
 

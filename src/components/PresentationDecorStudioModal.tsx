@@ -81,11 +81,11 @@ const TEXTURE_PRESETS: Array<{
   desc: string;
 }> = [
   { id: 'none', label: 'Aucune texture', desc: 'Rendu lisse original' },
-  { id: 'film-grain', label: '🎞️ Grain Argentique', desc: 'Micro-grain éditorial subtil anti-banding' },
-  { id: 'paper-linen', label: '🧶 Papier Lin', desc: 'Trame textile fine façon carnet d’art' },
+  { id: 'film-grain', label: 'Grain Argentique', desc: 'Micro-grain éditorial subtil anti-banding' },
+  { id: 'paper-linen', label: 'Papier Lin', desc: 'Trame textile fine façon carnet d’art' },
   { id: 'dot-matrix', label: '⠿ Pointillés Studio', desc: 'Grille de points discrète' },
-  { id: 'blueprint-grid', label: '📐 Grille Architecte', desc: 'Quadrillage technique fin' },
-  { id: 'soft-vignette', label: '🌑 Vignette Douce', desc: 'Focus lumineux subtil au centre' },
+  { id: 'blueprint-grid', label: 'Grille Architecte', desc: 'Quadrillage technique fin' },
+  { id: 'soft-vignette', label: 'Vignette Douce', desc: 'Focus lumineux subtil au centre' },
 ];
 
 export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModalProps> = ({
@@ -187,7 +187,7 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
         y: 0.16,
         width: 0.38,
         height: 0.34,
-        text: '✨ Encart Focus\n• Espacement aéré\n• Flou dynamique intégré au PDF',
+        text: 'Encart Focus\n• Espacement aéré\n• Flou dynamique intégré au PDF',
         fontSize: 14,
         fontFamily: 'Inter',
         color: '#f8fafc',
@@ -206,7 +206,7 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
         y: 0.08,
         width: 0.3,
         height: 0.12,
-        text: '📌 À retenir • +42 %',
+        text: 'À retenir • +42 %',
         fontSize: 15,
         fontFamily: 'Inter',
         fontWeight: 'bold',
@@ -220,7 +220,7 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
         shadowIntensity: 0.28,
       });
     }
-    onNotify('✨ Carte Verre Dépoli ajoutée sur la page — déplacez ou redimensionnez-la librement !');
+    onNotify('Carte Verre Dépoli ajoutée sur la page — déplacez ou redimensionnez-la librement !');
     onClose();
   };
 
@@ -256,48 +256,29 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 px-4 sm:px-6 pt-3 pb-2 border-b border-white/10 bg-black/20 overflow-x-auto no-scrollbar shrink-0">
-          <button
+        <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+          <button role="radio" aria-checked={tab === 'frame-textures'}
             type="button"
             onClick={() => setTab('frame-textures')}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-              tab === 'frame-textures'
-                ? 'bg-[var(--k-accent)] text-black shadow'
-                : 'text-white/75 hover:bg-white/10'
-            }`}
           >
-            <Sliders className="h-3.5 w-3.5" />
-            Cadre, Espacements & Textures
-          </button>
-          <button
+<Sliders className="h-3.5 w-3.5" />
+<span className="k-lab">Cadre, Espacements & Textures</span>
+</button>
+          <button role="radio" aria-checked={tab === 'blur-elements'}
             type="button"
             onClick={() => setTab('blur-elements')}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-              tab === 'blur-elements'
-                ? 'bg-[var(--k-accent)] text-black shadow'
-                : 'text-white/75 hover:bg-white/10'
-            }`}
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            Flou Verre Dépoli & Styles
-          </button>
-          <button
+<Sparkles className="h-3.5 w-3.5" />
+<span className="k-lab">Flou Verre Dépoli & Styles</span>
+</button>
+          <button role="radio" aria-checked={tab === 'keynote-deck'}
             type="button"
             onClick={() => setTab('keynote-deck')}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-              tab === 'keynote-deck'
-                ? 'bg-[var(--k-accent)] text-black shadow'
-                : 'text-white/75 hover:bg-white/10'
-            }`}
           >
-            <Layers className="h-3.5 w-3.5" />
-            Slides (.key / .pptx)
-            {deckState && (
-              <span className="rounded-full bg-black/25 px-1.5 py-0.2 text-[10px]">
-                {deckState.extractedAssets.length} médias
-              </span>
-            )}
-          </button>
+<Layers className="h-3.5 w-3.5" />
+<span className="k-lab">Slides (.key / .pptx) {deckState && ( <span className="rounded-full bg-black/25 px-1.5 py-0.2 text-[10px]"> {deckState.extractedAssets.length} médias </span> )}</span>
+</button>
         </div>
 
         {/* Content */}
@@ -310,23 +291,16 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                   1. Fond de scène & Espacement autour de la page
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
                   {BACKDROP_PRESETS.map((bp) => (
-                    <button
+                    <button role="radio" aria-checked={backdropStyle === bp.id}
                       key={bp.id}
                       type="button"
                       onClick={() => setBackdropStyle(bp.id)}
-                      className={`flex items-center gap-2.5 rounded-xl p-2.5 border text-left transition ${
-                        backdropStyle === bp.id
-                          ? 'border-[var(--k-accent)] bg-[var(--k-accent)]/12 ring-1 ring-[var(--k-accent)]/40'
-                          : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
-                      }`}
                     >
-                      <span
-                        className={`h-7 w-9 rounded-md border border-white/20 shrink-0 ${bp.previewCss}`}
-                      />
-                      <span className="text-xs font-medium leading-tight">{bp.label}</span>
-                    </button>
+<span className="k-lab"><span className={`h-7 w-9 rounded-md border border-white/20 shrink-0 ${bp.previewCss}`} /> <span className="text-xs font-medium leading-tight">{bp.label}</span></span>
+</button>
                   ))}
                 </div>
 
@@ -391,7 +365,7 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                       key={tx.id}
                       type="button"
                       onClick={() => setTextureOverlay(tx.id)}
-                      className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 border text-left transition ${
+                      className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 border text-start transition ${
                         textureOverlay === tx.id
                           ? 'border-violet-400 bg-violet-500/15'
                           : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
@@ -433,7 +407,7 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                     type="button"
                     onClick={() => {
                       onApplyPageDecor(buildDecorPayload(), false);
-                      onNotify('🎨 Décor appliqué à la page / slide active !');
+                      onNotify('Décor appliqué à la page / slide active !');
                       onClose();
                     }}
                     className="k-btn k-btn--primary flex-1 py-2.5 text-xs font-bold justify-center"
@@ -444,7 +418,7 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                     type="button"
                     onClick={() => {
                       onApplyPageDecor(buildDecorPayload(), true);
-                      onNotify('🎨 Décor appliqué à toutes les pages / slides !');
+                      onNotify('Décor appliqué à toutes les pages / slides !');
                       onClose();
                     }}
                     className="k-btn k-btn--soft flex-1 py-2.5 text-xs font-semibold justify-center"
@@ -484,7 +458,7 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                   type="button"
                   onClick={() => {
                     onActivateTool('blur-card');
-                    onNotify('🔮 Outil Verre Dépoli activé : glissez sur la page pour tracer une carte floutée !');
+                    onNotify('Outil Verre Dépoli activé : glissez sur la page pour tracer une carte floutée !');
                     onClose();
                   }}
                   className="k-btn k-btn--primary px-4 py-2.5 text-xs font-bold"
@@ -502,10 +476,10 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                   <button
                     type="button"
                     onClick={() => handleInsertBlurPreset('light')}
-                    className="rounded-xl p-4 border border-white/15 bg-white/10 hover:bg-white/15 text-left transition"
+                    className="rounded-xl p-4 border border-white/15 bg-white/10 hover:bg-white/15 text-start transition"
                   >
                     <div className="text-xs font-bold text-white mb-1">
-                      ❄️ Carte Verre Dépoli Clair
+                      Carte Verre Dépoli Clair
                     </div>
                     <p className="text-[11px] text-white/65">
                       Flou lumineux avec bordure cristalline, arrondi 18pt et ombre douce.
@@ -515,10 +489,10 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                   <button
                     type="button"
                     onClick={() => handleInsertBlurPreset('dark')}
-                    className="rounded-xl p-4 border border-slate-500/40 bg-slate-900/75 hover:bg-slate-900 text-left transition"
+                    className="rounded-xl p-4 border border-slate-500/40 bg-slate-900/75 hover:bg-slate-900 text-start transition"
                   >
                     <div className="text-xs font-bold text-white mb-1">
-                      🌑 Bandeau Verre Fumé + Grain
+                      Bandeau Verre Fumé + Grain
                     </div>
                     <p className="text-[11px] text-white/65">
                       Idéal par-dessus une photo ou couverture PDF pour faire ressortir un titre blanc.
@@ -528,10 +502,10 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                   <button
                     type="button"
                     onClick={() => handleInsertBlurPreset('violet')}
-                    className="rounded-xl p-4 border border-violet-400/40 bg-violet-950/60 hover:bg-violet-950/80 text-left transition"
+                    className="rounded-xl p-4 border border-violet-400/40 bg-violet-950/60 hover:bg-violet-950/80 text-start transition"
                   >
                     <div className="text-xs font-bold text-violet-200 mb-1">
-                      🔮 Encart Focus Aura Violette
+                      Encart Focus Aura Violette
                     </div>
                     <p className="text-[11px] text-white/65">
                       Carte d’arguments à interligne aéré et teinte améthyste translucide.
@@ -541,10 +515,10 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                   <button
                     type="button"
                     onClick={() => handleInsertBlurPreset('callout')}
-                    className="rounded-xl p-4 border border-amber-400/40 bg-amber-950/40 hover:bg-amber-950/60 text-left transition"
+                    className="rounded-xl p-4 border border-amber-400/40 bg-amber-950/40 hover:bg-amber-950/60 text-start transition"
                   >
                     <div className="text-xs font-bold text-amber-200 mb-1">
-                      ✨ Pastille Chiffre-Clé / Callout
+                      Pastille Chiffre-Clé / Callout
                     </div>
                     <p className="text-[11px] text-white/65">
                       Badge pilule arrondi pour mettre en valeur un KPI ou une note importante.
@@ -694,10 +668,10 @@ export const PresentationDecorStudioModal: React.FC<PresentationDecorStudioModal
                             borderRadius: 12,
                             shadowIntensity: 0.35,
                           });
-                          onNotify(`🖼️ Image « ${asset.name} » placée sur la slide active !`);
+                          onNotify(`Image « ${asset.name} » placée sur la slide active !`);
                           onClose();
                         }}
-                        className="group rounded-xl border border-white/12 bg-black/40 p-1.5 hover:border-[var(--k-accent)] transition text-left"
+                        className="group rounded-xl border border-white/12 bg-black/40 p-1.5 hover:border-[var(--k-accent)] transition text-start"
                       >
                         <div className="aspect-video rounded-lg overflow-hidden bg-zinc-900 flex items-center justify-center mb-1">
                           <img

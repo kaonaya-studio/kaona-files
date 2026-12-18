@@ -264,7 +264,7 @@ export const PresentationStageModal: React.FC<PresentationStageModalProps> = ({
 
     onCommitWhiteboardStrokesToPdf(toCommit);
     setStrokesByPage({});
-    onNotify(`📌 ${totalStrokesCount} annotation(s) de réunion conservée(s) sur le PDF !`);
+    onNotify(`${totalStrokesCount} annotation(s) de réunion conservée(s) sur le PDF !`);
   };
 
   const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');

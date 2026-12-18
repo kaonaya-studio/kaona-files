@@ -1,8 +1,7 @@
 /**
  * SHA-256 fingerprint of a file, computed on the device with WebCrypto (iOS WKWebView and Android
- * WebView both serve the app from a secure origin), and the two fixed lookup pages of the desktop
- * version: VirusTotal and Hybrid Analysis. Only the fingerprint goes into the address,
- * never the file. Hashing is not encryption, so this stays within the App Store export rules.
+ * WebView both serve the app from a secure origin), and its comparison with an expected value.
+ * Nothing goes on the network. Hashing is not encryption, so this stays within the App Store export rules.
  */
 
 /** WebCrypto digests a whole buffer at once: past this size the phone could run out of memory. */
@@ -24,13 +23,18 @@ export async function sha256Hex(data: Uint8Array | ArrayBuffer): Promise<string>
   return bytesToHex(new Uint8Array(digest));
 }
 
-export type HashLookupService = 'virustotal' | 'hybrid-analysis';
+/** The first 64-hex-digit run of pasted text, in lower case ("sha256sum" lines and "SHA256: …" labels work); null if none. */
+export function extractSha256(input: string): string | null {
+  const m = input.match(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/i);
+  return m ? m[0].toLowerCase() : null;
+}
 
-/** The page of a fingerprint on one of the two fixed services; null for anything but 64 hex digits. */
-export function hashLookupUrl(service: HashLookupService, hash: string): string | null {
-  const h = hash.trim().toLowerCase();
-  if (!HEX_64.test(h)) return null;
-  if (service === 'virustotal') return `https://www.virustotal.com/gui/file/${h}`;
-  if (service === 'hybrid-analysis') return `https://hybrid-analysis.com/sample/${h}`;
-  return null;
+export type HashComparison = 'empty' | 'invalid' | 'match' | 'mismatch';
+
+/** Compares a pasted fingerprint with the one computed here. */
+export function compareSha256(expected: string, actual: string): HashComparison {
+  if (!expected.trim()) return 'empty';
+  const e = extractSha256(expected);
+  if (!e) return 'invalid';
+  return e === actual.trim().toLowerCase() ? 'match' : 'mismatch';
 }

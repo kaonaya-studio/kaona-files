@@ -122,7 +122,7 @@ export const BookMetaModal: React.FC<BookMetaModalProps> = ({ paths, onClose, on
           <BookOpen className="h-4 w-4 text-[var(--k-accent)]" />
           <div className="text-sm font-semibold text-white">{B('title')}</div>
           <div className="text-xs text-white/45">{B('books', { count: paths.length })}</div>
-          <button type="button" onClick={onClose} disabled={Boolean(progress)} className="ml-auto k-btn k-btn--ghost p-1.5" aria-label={B('close')} title={B('close')}>
+          <button type="button" onClick={onClose} disabled={Boolean(progress)} className="ml-auto k-btn k-btn k-btn--icon--ghost p-1.5" aria-label={B('close')} title={B('close')}>
             <X className="h-4 w-4" />
           </button>
         </div>

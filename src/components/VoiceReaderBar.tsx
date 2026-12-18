@@ -27,7 +27,7 @@ interface VoiceReaderBarProps {
 }
 
 const LANGUAGE_FILTERS = [
-  { id: 'all', label: '🌍 Toutes les langues' },
+  { id: 'all', label: 'Toutes les langues' },
   { id: 'fr', label: '🇫🇷 Français (FR / CA / BE / CH)' },
   { id: 'en', label: '🇬🇧/🇺🇸 English (US / UK / AU)' },
   { id: 'es', label: '🇪🇸 Español (ES / MX)' },
@@ -296,7 +296,7 @@ export const VoiceReaderBar: React.FC<VoiceReaderBarProps> = ({
               type="button"
               onClick={() => handleStepSentence(-1)}
               disabled={currentSentenceIdx <= 0}
-              className="k-btn p-1.5"
+              className="k-btn k-btn--icon p-1.5"
               title="Phrase précédente"
             >
               <SkipBack className="h-3.5 w-3.5" />
@@ -325,7 +325,7 @@ export const VoiceReaderBar: React.FC<VoiceReaderBarProps> = ({
               type="button"
               onClick={handleStop}
               disabled={!isPlaying && !isPaused}
-              className="k-btn p-1.5 text-rose-300"
+              className="k-btn k-btn--icon p-1.5 text-rose-300"
               title="Arrêter la lecture"
             >
               <Square className="h-3.5 w-3.5" />
@@ -335,7 +335,7 @@ export const VoiceReaderBar: React.FC<VoiceReaderBarProps> = ({
               type="button"
               onClick={() => handleStepSentence(1)}
               disabled={currentSentenceIdx >= sentences.length - 1}
-              className="k-btn p-1.5"
+              className="k-btn k-btn--icon p-1.5"
               title="Phrase suivante"
             >
               <SkipForward className="h-3.5 w-3.5" />
@@ -379,7 +379,7 @@ export const VoiceReaderBar: React.FC<VoiceReaderBarProps> = ({
                 const isNeural = /natural|neural|online/i.test(v.name);
                 return (
                   <option key={v.voiceURI} value={v.voiceURI}>
-                    {isNeural ? '✨ [Neuronale] ' : '🎙️ '}
+                    {isNeural ? '[Neuronale] ' : ''}
                     {v.name} ({v.lang})
                   </option>
                 );
@@ -434,7 +434,7 @@ export const VoiceReaderBar: React.FC<VoiceReaderBarProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="k-btn k-btn--ghost p-1"
+            className="k-btn k-btn k-btn--icon--ghost p-1"
             title="Fermer le lecteur vocal"
           >
             <X className="h-4 w-4" />
@@ -471,7 +471,7 @@ export const VoiceReaderBar: React.FC<VoiceReaderBarProps> = ({
         <div className="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px] pt-2 border-t border-white/10">
           <div className="k-glass-card p-2.5">
             <div className="font-semibold text-[var(--k-accent)] mb-0.5">
-              ✨ Modèles Neuronaux (Natural Voices)
+              Modèles Neuronaux (Natural Voices)
             </div>
             <p className="text-[var(--k-dim)] leading-relaxed">
               Compatible avec les voix neuronales haute fidélité 24 kHz de Windows 11 / Chromium (
@@ -483,7 +483,7 @@ export const VoiceReaderBar: React.FC<VoiceReaderBarProps> = ({
           </div>
           <div className="k-glass-card p-2.5">
             <div className="font-semibold text-emerald-300 mb-0.5">
-              🌍 Multi-Langues & Détection Auto
+              Multi-Langues & Détection Auto
             </div>
             <p className="text-[var(--k-dim)] leading-relaxed">
               Détecte automatiquement la langue de chaque page (Français, Anglais, Espagnol,
@@ -504,7 +504,7 @@ export const VoiceReaderBar: React.FC<VoiceReaderBarProps> = ({
                     setCurrentSentenceIdx(idx);
                     speakSentenceAtIndex(idx, sentences);
                   }}
-                  className={`block w-full text-left truncate px-1.5 py-0.5 rounded text-[10.5px] ${
+                  className={`block w-full text-start truncate px-1.5 py-0.5 rounded text-[10.5px] ${
                     idx === currentSentenceIdx
                       ? 'bg-[rgba(var(--k-accent-rgb),0.22)] text-white font-semibold'
                       : 'text-[var(--k-muted)] hover:bg-white/5'

@@ -711,7 +711,7 @@ export interface UpdateCheckResult {
   message?: string;
 }
 
-export type KaonaThemeId = 'glass' | 'aura' | 'default' | 'oled' | 'violet';
+export type KaonaThemeId = 'glass' | 'aura' | 'default' | 'oled' | 'violet' | 'light';
 
 export type BackgroundModeId = 'solid' | 'soft-static' | 'ambient-calm';
 export type SurfaceBlurLevel = 'matte' | 'subtle' | 'frosted';
@@ -775,6 +775,7 @@ export const KAONA_THEMES: KaonaThemeOption[] = [
   { id: 'oled', label: 'Noir Pur OLED', color: '#09090b' },
   { id: 'violet', label: 'Violet Nocturne', color: '#a855f7' },
   { id: 'aura', label: 'Ambre Velours', color: '#b9c971' },
+  { id: 'light', label: 'Clair doux', color: '#d3d6dd' },
 ];
 
 export interface SignatureFontOption {
@@ -909,7 +910,6 @@ export interface DesktopLibraryApi {
   cancelConvert: () => Promise<{ ok: boolean }>;
   onConvertProgress: (cb: (p: { index: number; total: number; fraction: number }) => void) => () => void;
   hashFile: (filePath: string) => Promise<{ ok: boolean; error?: string; sha256?: string; size?: number }>;
-  hashLookup: (service: 'virustotal' | 'hybrid', sha256: string) => Promise<{ ok: boolean; error?: string }>;
   onHashProgress: (cb: (p: { done: number; total: number }) => void) => () => void;
   cleanupScan: () => Promise<{ ok: boolean; categories: CleanupCategory[] }>;
   cleanupRun: (
@@ -1188,10 +1188,24 @@ export interface LanStatus {
   visibleUntil?: number | null;
   pairing?: { mode: 'qr' | 'code'; expiresAt: number } | null;
   peers?: LanPeerInfo[];
+  /** The share service is configured: share links can be made and opened. */
+  shareOn?: boolean;
+  shares?: LanShareInfo[];
+}
+
+/** A share link this device keeps open (never its token). */
+export interface LanShareInfo {
+  key: string;
+  name: string;
+  size: number;
+  expiresAt: number;
+  remaining: number;
+  single: boolean;
+  fetched: number;
 }
 
 export interface LanEventPayload {
-  kind: 'status' | 'send-progress' | 'receive-progress' | 'received';
+  kind: 'status' | 'send-progress' | 'receive-progress' | 'received' | 'share-fetched';
   visibleEnded?: string;
   peerId?: string;
   doneBytes?: number;
@@ -1233,6 +1247,18 @@ export interface LanDesktopApi {
   revoke: (peerId: string) => Promise<LanStatus>;
   setAutoAccept: (peerId: string, enabled: boolean) => Promise<LanStatus>;
   openReceived: (destDir: string) => Promise<{ ok: boolean }>;
+  copyPairLink: () => Promise<{ ok: boolean }>;
+  createShareLink: (opts: { localOnly?: boolean; single?: boolean; withAddress?: boolean }) => Promise<{
+    ok: boolean;
+    error?: string;
+    url?: string;
+    localOnly?: boolean;
+    expiresIn?: '7d' | '24h' | null;
+    r2Error?: string | null;
+    directExpiresAt?: number;
+  }>;
+  closeShare: (key: string) => Promise<LanStatus>;
+  receiveLink: (url: string) => Promise<{ ok: boolean; error?: string; via?: 'lan' | 'r2'; destDir?: string }>;
   onEvent: (cb: (payload: LanEventPayload) => void) => () => void;
 }
 
@@ -1290,6 +1316,13 @@ declare global {
       isDesktop: boolean;
       minimizeWindow: () => Promise<void>;
       toggleMaximizeWindow: () => Promise<boolean>;
+      resizeWindowBegin?: (edge: string, x: number, y: number) => void;
+      resizeWindowMove?: (x: number, y: number) => void;
+      resizeWindowEnd?: () => void;
+      setGlobalShortcuts?: (
+        list: Array<{ id: string; combo: string }>
+      ) => Promise<{ results: Record<string, 'ok' | 'taken' | 'invalid'> }>;
+      onGlobalShortcut?: (cb: (id: string) => void) => () => void;
       closeWindow: () => Promise<void>;
       getWindowState: () => Promise<WindowStateInfo>;
       onWindowStateChange: (cb: (state: WindowStateInfo) => void) => () => void;

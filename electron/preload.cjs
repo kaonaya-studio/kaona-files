@@ -6,6 +6,16 @@ contextBridge.exposeInMainWorld('kaonaDesktop', {
   toggleMaximizeWindow: () => ipcRenderer.invoke('kaona:win-toggle-maximize'),
   closeWindow: () => ipcRenderer.invoke('kaona:win-close'),
   getWindowState: () => ipcRenderer.invoke('kaona:win-state'),
+  // Resize handles drawn by the page (the window is transparent on Windows).
+  resizeWindowBegin: (edge, x, y) => ipcRenderer.send('kaona:win-resize-begin', edge, x, y),
+  resizeWindowMove: (x, y) => ipcRenderer.send('kaona:win-resize-move', x, y),
+  resizeWindowEnd: () => ipcRenderer.send('kaona:win-resize-end'),
+  setGlobalShortcuts: (list) => ipcRenderer.invoke('kaona:set-global-shortcuts', list),
+  onGlobalShortcut: (cb) => {
+    const listener = (_event, id) => cb(id);
+    ipcRenderer.on('kaona:global-shortcut', listener);
+    return () => ipcRenderer.removeListener('kaona:global-shortcut', listener);
+  },
   onWindowStateChange: (cb) => {
     const listener = (_event, state) => cb(state);
     ipcRenderer.on('kaona:window-state', listener);
@@ -92,6 +102,15 @@ contextBridge.exposeInMainWorld('kaonaDesktop', {
     revoke: (peerId) => ipcRenderer.invoke('kaona:lan-revoke', { peerId: String(peerId || '') }),
     setAutoAccept: (peerId, enabled) => ipcRenderer.invoke('kaona:lan-auto-accept', { peerId: String(peerId || ''), enabled: Boolean(enabled) }),
     openReceived: (destDir) => ipcRenderer.invoke('kaona:lan-open-received', { destDir: String(destDir || '') }),
+    copyPairLink: () => ipcRenderer.invoke('kaona:lan-pair-copy'),
+    createShareLink: (opts) =>
+      ipcRenderer.invoke('kaona:lan-share-create', {
+        localOnly: Boolean(opts && opts.localOnly),
+        single: Boolean(opts && opts.single),
+        withAddress: Boolean(opts && opts.withAddress),
+      }),
+    closeShare: (key) => ipcRenderer.invoke('kaona:lan-share-close', { key: String(key || '') }),
+    receiveLink: (url) => ipcRenderer.invoke('kaona:lan-link-receive', { url: String(url || '').slice(0, 4096) }),
     onEvent: (cb) => {
       const listener = (_event, payload) => cb(payload);
       ipcRenderer.on('kaona:lan-event', listener);
@@ -150,7 +169,6 @@ contextBridge.exposeInMainWorld('kaonaDesktop', {
       return () => ipcRenderer.removeListener('kaona:convert-progress', listener);
     },
     hashFile: (filePath) => ipcRenderer.invoke('kaona:hash-file', filePath),
-    hashLookup: (service, sha256) => ipcRenderer.invoke('kaona:hash-lookup', { service, sha256 }),
     onHashProgress: (cb) => {
       const listener = (_event, p) => cb(p);
       ipcRenderer.on('kaona:hash-progress', listener);

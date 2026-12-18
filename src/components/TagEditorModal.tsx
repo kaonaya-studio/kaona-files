@@ -209,7 +209,7 @@ export const TagEditorModal: React.FC<TagEditorModalProps> = ({ paths, onClose, 
           <Tags className="h-4 w-4 text-[var(--k-accent)]" />
           <div className="text-sm font-semibold text-white">{T('title')}</div>
           <div className="text-xs text-white/45">{T('files', { count: paths.length })} · {T('onlyFormats')}</div>
-          <button type="button" onClick={onClose} disabled={Boolean(progress)} className="ml-auto k-btn k-btn--ghost p-1.5" aria-label={T('close')} title={T('close')}>
+          <button type="button" onClick={onClose} disabled={Boolean(progress)} className="ml-auto k-btn k-btn k-btn--icon--ghost p-1.5" aria-label={T('close')} title={T('close')}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -221,7 +221,7 @@ export const TagEditorModal: React.FC<TagEditorModalProps> = ({ paths, onClose, 
               <div className="p-8 text-sm text-white/50 flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{T('reading')}</div>
             ) : (
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-[#0d1018] text-white/45 text-left">
+                <thead className="sticky top-0 bg-[#0d1018] text-white/45 text-start">
                   <tr className="border-b border-white/8">
                     <th className="px-3 py-1.5 font-medium">{T('colFile')}</th>
                     <th className="px-2 py-1.5 font-medium w-[64px]">{T('track')}</th>

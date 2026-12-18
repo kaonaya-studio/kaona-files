@@ -169,7 +169,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
   const allRoots = useMemo<LibraryRoot[]>(() => {
     if (!roots) return [];
     const base = [roots.home, ...roots.drives, ...roots.added];
-    // A known folder outside every other root (Music redirected to a network share) is a root of its own.
+    // A known folder outside every other root (Music redirected to a network drive) is a root of its own.
     const detached = roots.standard
       .filter((s) => !findRootFor(s.path, base))
       .map((s) => ({ ...s, kind: 'folder' as const, name: libraryString(language, (s.key || 'documents') as LibraryStringKey) }));
@@ -565,7 +565,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
 
   const crumbs = dirPath ? buildBreadcrumb(dirPath, currentRoot, rootLabel(currentRoot)) : [];
   const navItem = (active: boolean) =>
-    `w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-left transition ${
+    `w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-start transition ${
       active ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/[0.06] hover:text-white'
     }`;
   const isActive = (p: string) => Boolean(dirPath && dirPath.toLowerCase() === p.toLowerCase());
@@ -580,7 +580,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
           setSortDesc(false);
         }
       }}
-      className={`${className} text-left hover:text-white truncate`}
+      className={`${className} text-start hover:text-white truncate`}
     >
       {label}
       {sortKey === key ? (sortDesc ? ' ↓' : ' ↑') : ''}
@@ -650,13 +650,13 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Toolbar */}
         <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/8">
-          <button type="button" className="k-btn k-btn--ghost p-1.5" onClick={goBack} disabled={history.index <= 0} title={L('back')} aria-label={L('back')}>
-            <ArrowLeft className="h-3.5 w-3.5" />
+          <button type="button" className="k-btn k-btn k-btn--icon--ghost p-1.5" onClick={goBack} disabled={history.index <= 0} title={L('back')} aria-label={L('back')}>
+            <ArrowLeft className="rtl-flip h-3.5 w-3.5" />
           </button>
-          <button type="button" className="k-btn k-btn--ghost p-1.5" onClick={goForward} disabled={history.index >= history.stack.length - 1} title={L('forward')} aria-label={L('forward')}>
-            <ArrowRight className="h-3.5 w-3.5" />
+          <button type="button" className="k-btn k-btn k-btn--icon--ghost p-1.5" onClick={goForward} disabled={history.index >= history.stack.length - 1} title={L('forward')} aria-label={L('forward')}>
+            <ArrowRight className="rtl-flip h-3.5 w-3.5" />
           </button>
-          <button type="button" className="k-btn k-btn--ghost p-1.5" onClick={() => up && loadDir(up)} disabled={!up} title={L('up')} aria-label={L('up')}>
+          <button type="button" className="k-btn k-btn k-btn--icon--ghost p-1.5" onClick={() => up && loadDir(up)} disabled={!up} title={L('up')} aria-label={L('up')}>
             <ArrowUp className="h-3.5 w-3.5" />
           </button>
           <button type="button" className="k-btn k-btn--ghost p-1.5" onClick={() => dirPath && loadDir(dirPath, false)} title={L('refresh')} aria-label={L('refresh')}>
@@ -666,7 +666,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
           <div className="flex-1 min-w-0 flex items-center gap-0.5 overflow-x-auto text-xs text-white/75 px-1" aria-label="breadcrumb">
             {crumbs.map((c, i) => (
               <React.Fragment key={c.path}>
-                {i > 0 && <ChevronRight className="h-3 w-3 shrink-0 text-white/30" />}
+                {i > 0 && <ChevronRight className="rtl-flip h-3 w-3 shrink-0 text-white/30" />}
                 <button
                   type="button"
                   onClick={() => loadDir(c.path)}
@@ -718,28 +718,31 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
             </button>
           )}
 
-          <div className="flex items-center gap-0.5 shrink-0 ml-1">
+          <div className="flex items-center gap-1.5 shrink-0 ml-1">
+            <div className="k-seg k-seg--sm k-seg--icons" role="group">
+              <span className="k-seg__th" />
+              <button
+                type="button"
+                onClick={() => { setView('list'); savePrefs({ view: 'list' }); }}
+                title={L('listView')}
+                aria-label={L('listView')}
+                aria-pressed={view === 'list'}
+              >
+                <ListIcon className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => { setView('grid'); savePrefs({ view: 'grid' }); }}
+                title={L('gridView')}
+                aria-label={L('gridView')}
+                aria-pressed={view === 'grid'}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </button>
+            </div>
             <button
               type="button"
-              className={`k-btn k-btn--ghost p-1.5 ${view === 'list' ? 'is-active' : ''}`}
-              onClick={() => { setView('list'); savePrefs({ view: 'list' }); }}
-              title={L('listView')}
-              aria-label={L('listView')}
-            >
-              <ListIcon className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              className={`k-btn k-btn--ghost p-1.5 ${view === 'grid' ? 'is-active' : ''}`}
-              onClick={() => { setView('grid'); savePrefs({ view: 'grid' }); }}
-              title={L('gridView')}
-              aria-label={L('gridView')}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              className={`k-btn k-btn--ghost p-1.5 ${showPreview ? 'is-active' : ''}`}
+              className={`k-btn k-btn k-btn--icon--ghost p-1.5 ${showPreview ? 'is-active' : ''}`}
               onClick={() => setShowPreview((v) => { savePrefs({ preview: !v }); return !v; })}
               title={L('preview')}
               aria-label={L('preview')}
@@ -784,7 +787,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
             </button>
             <span className="text-white/35 hidden lg:inline">{S('tips')}</span>
             {showScope && scope && (
-              <div className="absolute z-30 top-full left-4 mt-1 w-[360px] rounded-xl border border-white/10 bg-[#0d1018] shadow-xl p-3 space-y-2 text-xs text-white/75">
+              <div className="absolute z-30 top-full left-4 mt-1 w-[360px] rounded-xl border border-white/10 bg-[var(--k-modal-bg)] shadow-xl p-3 space-y-2 text-xs text-white/75">
                 <div className="text-white/55">{S('always')}</div>
                 <ul className="text-[11px] text-white/45 space-y-0.5 max-h-[96px] overflow-y-auto">
                   {scope.always.map((p) => (
@@ -937,7 +940,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
           {hasRename && lastRenameCount > 0 && (
               <button
                 type="button"
-                className="k-btn k-btn--ghost p-1.5 shrink-0"
+                className="k-btn k-btn k-btn--icon--ghost p-1.5 shrink-0"
                 onClick={undoRename}
                 title={renameString(language, 'undo', { count: lastRenameCount })}
                 aria-label={renameString(language, 'undo', { count: lastRenameCount })}
@@ -961,7 +964,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({ onOpenPath, on
             {error && <div className="p-6 text-sm text-amber-200/90">{error}</div>}
             {!error && view === 'list' && (
               <div className="text-xs">
-                <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_90px_140px_70px] gap-3 px-4 py-1.5 bg-[#0b0d14]/95 backdrop-blur border-b border-white/8 text-white/45">
+                <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_90px_140px_70px] gap-3 px-4 py-1.5 bg-[var(--k-bg-raised)]/95 border-b border-white/8 text-white/45">
                   {sortHeader('name', L('colName'), '')}
                   {sortHeader('size', L('colSize'), 'text-right')}
                   {sortHeader('modified', L('colModified'), '')}

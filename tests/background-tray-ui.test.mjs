@@ -165,8 +165,9 @@ test('interface : logo Kaona Files dans la sidebar, largeur par défaut, icône 
   assert.match(app, /const DEFAULT_LEFT_SIDE_WIDTH = 264;/);
   assert.match(read('src/index.css'), /--k-side-w: 264px;/);
   assert.match(app, /k-winbtn k-winbtn--update/);
+  assert.ok(app.includes('<WindowControls'), 'the window controls are drawn by WindowControls');
   assert.ok(
-    app.indexOf('k-winbtn--update') < app.indexOf("onClick={() => window.kaonaDesktop?.minimizeWindow()}"),
+    app.indexOf('k-winbtn--update') < app.indexOf('<WindowControls'),
     'the update icon sits left of Minimize'
   );
   for (const file of ['src/components/KaonaAccountSettings.tsx', 'electron/background-mode.cjs', 'electron/kaona-account.cjs']) {

@@ -635,8 +635,9 @@ async function rewriteZip(srcPath, destPath, { replace = new Map(), first = null
 }
 
 /**
- * Removes leftover "kaona-zip-XXXXXX" folders (copies of documents opened from an archive)
- * from the temp folder. Only real folders with that exact name, only the files directly inside: no recursion, and a link is never followed.
+ * Removes the "kaona-zip-XXXXXX" folders that earlier versions left in the temp folder with a
+ * clear copy of a document opened from an archive. Only real folders with that exact
+ * name, only the files directly inside: no recursion, and a link is never followed.
  */
 async function sweepTempCopies(tempDir) {
   let removed = 0;

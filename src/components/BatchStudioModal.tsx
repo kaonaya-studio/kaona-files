@@ -669,37 +669,30 @@ export const BatchStudioModal: React.FC<BatchStudioModalProps> = ({
             type="button"
             disabled={isRunning}
             onClick={onClose}
-            className="k-btn-ghost w-8 h-8 rounded-lg flex items-center justify-center disabled:opacity-40"
+            className="k-btn k-btn--icon-ghost w-8 h-8 rounded-lg flex items-center justify-center disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Mode Selector Bar */}
-        <div
-          className="px-5 py-2.5 border-b flex flex-wrap gap-1.5 shrink-0"
-          style={{ background: 'var(--k-bg-elevated)', borderColor: 'var(--k-border)' }}
-        >
-          {modes.map((m) => {
-            const active = mode === m.id;
-            return (
+        <div className="px-5 py-2.5 border-b border-white/10 shrink-0">
+          <div className="k-seg k-seg--sm" role="radiogroup">
+            <span className="k-seg__th" />
+            {modes.map((m) => (
               <button
                 key={m.id}
                 type="button"
+                role="radio"
+                aria-checked={mode === m.id}
                 disabled={isRunning}
                 onClick={() => setMode(m.id)}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-all"
-                style={{
-                  background: active ? 'var(--k-accent-soft)' : 'var(--k-surface)',
-                  borderColor: active ? 'var(--k-accent-border)' : 'var(--k-border)',
-                  color: active ? 'var(--k-fg)' : 'var(--k-fg-muted)',
-                }}
               >
                 {m.icon}
-                {m.label}
+                <span className="k-lab">{m.label}</span>
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
 
         {/* Main Split Content */}
@@ -895,7 +888,7 @@ export const BatchStudioModal: React.FC<BatchStudioModalProps> = ({
                           key={id}
                           type="button"
                           onClick={() => setCompressionPreset(id)}
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] border text-left"
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] border text-start"
                           style={{
                             background:
                               compressionPreset === id
@@ -1221,43 +1214,24 @@ export const BatchStudioModal: React.FC<BatchStudioModalProps> = ({
                   className="pt-3 border-t space-y-2.5"
                   style={{ borderColor: 'var(--k-border)' }}
                 >
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
                     {window.kaonaDesktop?.chooseOutputDirectory && (
-                      <button
+                      <button role="radio" aria-checked={outputMode === 'folder'}
                         type="button"
                         onClick={() => setOutputMode('folder')}
-                        className="px-2.5 py-1.5 rounded-lg text-[11px] border flex items-center justify-center gap-1.5"
-                        style={{
-                          background:
-                            outputMode === 'folder'
-                              ? 'var(--k-accent-soft)'
-                              : 'var(--k-surface)',
-                          borderColor:
-                            outputMode === 'folder'
-                              ? 'var(--k-accent-border)'
-                              : 'var(--k-border)',
-                        }}
                       >
-                        <FolderOpen className="w-3.5 h-3.5" />
-                        {isFr ? 'Dossier Windows' : 'Local Folder'}
-                      </button>
+<FolderOpen className="w-3.5 h-3.5" />
+<span className="k-lab">{isFr ? 'Dossier Windows' : 'Local Folder'}</span>
+</button>
                     )}
-                    <button
+                    <button role="radio" aria-checked={outputMode === 'zip'}
                       type="button"
                       onClick={() => setOutputMode('zip')}
-                      className="px-2.5 py-1.5 rounded-lg text-[11px] border flex items-center justify-center gap-1.5"
-                      style={{
-                        background:
-                          outputMode === 'zip' ? 'var(--k-accent-soft)' : 'var(--k-surface)',
-                        borderColor:
-                          outputMode === 'zip'
-                            ? 'var(--k-accent-border)'
-                            : 'var(--k-border)',
-                      }}
                     >
-                      <Download className="w-3.5 h-3.5" />
-                      {isFr ? 'Archive .ZIP unique' : 'Single .ZIP'}
-                    </button>
+<Download className="w-3.5 h-3.5" />
+<span className="k-lab">{isFr ? 'Archive .ZIP unique' : 'Single .ZIP'}</span>
+</button>
                   </div>
 
                   {outputMode === 'folder' && window.kaonaDesktop?.chooseOutputDirectory && (

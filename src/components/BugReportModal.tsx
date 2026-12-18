@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Bug, CheckCircle2, AlertCircle, Send, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { SERVICES } from '../config/services';
 
 export type BugReportCategory = 'bug' | 'crash' | 'ui' | 'performance' | 'other';
 
@@ -12,7 +13,8 @@ interface BugReportModalProps {
   diagnosticsSummary?: Record<string, unknown>;
 }
 
-const BUG_RELAY_ENDPOINT = 'https://os.lucasmoreau.fr/api/kaona-os/bug-report';
+// Empty when the relay is not configured: the report is then only kept on this computer.
+const BUG_RELAY_ENDPOINT = SERVICES.bugRelay;
 
 export const BugReportModal: React.FC<BugReportModalProps> = ({
   isOpen,
@@ -70,6 +72,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
         },
       };
 
+      if (!BUG_RELAY_ENDPOINT) throw new Error('service not configured');
       const res = await fetch(BUG_RELAY_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -141,7 +144,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="k-btn-ghost w-8 h-8 rounded-lg flex items-center justify-center"
+            className="k-btn k-btn--icon-ghost w-8 h-8 rounded-lg flex items-center justify-center"
             title={t('settings.close')}
           >
             <X className="w-4 h-4" />

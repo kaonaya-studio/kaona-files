@@ -136,7 +136,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
       color: '#0f172a',
       text: '',
     });
-    onNotify(`📋 Champ AcroForm « ${labelName} » ajouté sur la Page ${pages.indexOf(targetPage) + 1}`);
+    onNotify(`Champ AcroForm « ${labelName} » ajouté sur la Page ${pages.indexOf(targetPage) + 1}`);
   };
 
   const insertClientContactTemplate = () => {
@@ -183,7 +183,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
       });
     });
 
-    onNotify('✨ Bloc formulaire interactif (4 champs AcroForm + libellés) inséré sur la page !');
+    onNotify('Bloc formulaire interactif (4 champs AcroForm + libellés) inséré sur la page !');
     onClose();
   };
 
@@ -208,7 +208,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
           fontSize: 10,
         });
       });
-      onNotify(`🅿️ Zones de paraphe ajoutées pour « ${activeSigner.label} » !`);
+      onNotify(`Zones de paraphe ajoutées pour « ${activeSigner.label} » !`);
       return;
     }
 
@@ -227,11 +227,11 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
         formFieldName: `signature_${activeSigner.id}`,
         formFieldPlaceholder: `Signer ici (${activeSigner.label})`,
         formFieldRequired: true,
-        signerRoleLabel: `✍️ ${activeSigner.label}`,
+        signerRoleLabel: `${activeSigner.label}`,
         signerColor: activeSigner.color,
         fontSize: 11,
       });
-      onNotify(`✍️ Cartouche signature ajouté pour « ${activeSigner.label} » !`);
+      onNotify(`Cartouche signature ajouté pour « ${activeSigner.label} » !`);
     } else if (kind === 'date-field') {
       onAddAnnotationToPage(targetPage.id, {
         type: 'form-field',
@@ -242,11 +242,11 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
         formFieldType: 'date',
         formFieldName: `date_${activeSigner.id}`,
         formFieldPlaceholder: 'Fait à … le JJ/MM/AAAA',
-        signerRoleLabel: `📅 ${activeSigner.label}`,
+        signerRoleLabel: `${activeSigner.label}`,
         signerColor: activeSigner.color,
         fontSize: 10.5,
       });
-      onNotify(`📅 Champ Date ajouté pour « ${activeSigner.label} » !`);
+      onNotify(`Champ Date ajouté pour « ${activeSigner.label} » !`);
     } else {
       onAddAnnotationToPage(targetPage.id, {
         type: 'form-field',
@@ -270,7 +270,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
         color: activeSigner.color,
         fontWeight: 'bold',
       });
-      onNotify(`☑️ Case d’approbation ajoutée pour « ${activeSigner.label} » !`);
+      onNotify(`Case d’approbation ajoutée pour « ${activeSigner.label} » !`);
     }
   };
 
@@ -452,11 +452,11 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
 
       if (openInTab) {
         onImportConsolidatedPdfBytes(finalBytes, outName);
-        onNotify(`🤝 ${fileEntries.length} copies signées consolidées dans un nouvel onglet + certificat SHA-256 !`);
+        onNotify(`${fileEntries.length} copies signées consolidées dans un nouvel onglet + certificat SHA-256 !`);
         onClose();
       } else {
         triggerBinaryDownload(finalBytes, outName, 'application/pdf');
-        onNotify(`🤝 PDF consolidé téléchargé : ${outName}`);
+        onNotify(`PDF consolidé téléchargé : ${outName}`);
       }
     } catch (err) {
       onNotify(`Erreur consolidation : ${err instanceof Error ? err.message : String(err)}`);
@@ -496,43 +496,29 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-2 px-4 sm:px-6 pt-3 pb-2 border-b border-white/10 bg-black/20 overflow-x-auto no-scrollbar shrink-0">
-          <button
+        <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+          <button role="radio" aria-checked={tab === 'acroform'}
             type="button"
             onClick={() => setTab('acroform')}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-              tab === 'acroform'
-                ? 'bg-[var(--k-accent)] text-black shadow'
-                : 'text-white/75 hover:bg-white/10'
-            }`}
           >
-            <FormInput className="h-3.5 w-3.5" />
-            Créateur AcroForm ({allFormFields.length})
-          </button>
-          <button
+<FormInput className="h-3.5 w-3.5" />
+<span className="k-lab">Créateur AcroForm ({allFormFields.length})</span>
+</button>
+          <button role="radio" aria-checked={tab === 'multi-signer'}
             type="button"
             onClick={() => setTab('multi-signer')}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-              tab === 'multi-signer'
-                ? 'bg-[var(--k-accent)] text-black shadow'
-                : 'text-white/75 hover:bg-white/10'
-            }`}
           >
-            <Users className="h-3.5 w-3.5" />
-            Préparation Multi-Signataires
-          </button>
-          <button
+<Users className="h-3.5 w-3.5" />
+<span className="k-lab">Préparation Multi-Signataires</span>
+</button>
+          <button role="radio" aria-checked={tab === 'consolidate'}
             type="button"
             onClick={() => setTab('consolidate')}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-              tab === 'consolidate'
-                ? 'bg-[var(--k-accent)] text-black shadow'
-                : 'text-white/75 hover:bg-white/10'
-            }`}
           >
-            <GitMerge className="h-3.5 w-3.5" />
-            Consolider Copies Signées
-          </button>
+<GitMerge className="h-3.5 w-3.5" />
+<span className="k-lab">Consolider Copies Signées</span>
+</button>
         </div>
 
         {/* Body */}
@@ -559,7 +545,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                     type="button"
                     onClick={() => {
                       onActivateTool('form-field');
-                      onNotify('📋 Outil Champ PDF actif : glissez sur la page pour dessiner un champ remplissable !');
+                      onNotify('Outil Champ PDF actif : glissez sur la page pour dessiner un champ remplissable !');
                       onClose();
                     }}
                     className="k-btn k-btn--primary py-2 px-4 text-xs font-bold"
@@ -577,7 +563,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => addQuickAcroField('text', 'texte', 'Saisir votre texte…')}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-left transition"
+                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-start transition"
                   >
                     <FormInput className="h-4 w-4 text-sky-300 shrink-0" />
                     <div>
@@ -589,7 +575,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => addQuickAcroField('multiline', 'commentaire', 'Observations détaillées…')}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-left transition"
+                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-start transition"
                   >
                     <AlignLeft className="h-4 w-4 text-emerald-300 shrink-0" />
                     <div>
@@ -601,7 +587,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => addQuickAcroField('checkbox', 'case', '')}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-left transition"
+                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-start transition"
                   >
                     <CheckSquare className="h-4 w-4 text-amber-300 shrink-0" />
                     <div>
@@ -613,7 +599,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => addQuickAcroField('dropdown', 'liste', 'Choisir…')}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-left transition"
+                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-start transition"
                   >
                     <ListFilter className="h-4 w-4 text-violet-300 shrink-0" />
                     <div>
@@ -625,7 +611,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => addQuickAcroField('date', 'date', 'JJ/MM/AAAA')}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-left transition"
+                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-start transition"
                   >
                     <Calendar className="h-4 w-4 text-rose-300 shrink-0" />
                     <div>
@@ -637,7 +623,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => addQuickAcroField('signature', 'signature', 'Signer ici')}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-left transition"
+                    className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] p-3 text-start transition"
                   >
                     <PenTool className="h-4 w-4 text-[var(--k-accent)] shrink-0" />
                     <div>
@@ -726,7 +712,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                       key={s.id}
                       type="button"
                       onClick={() => setActiveSignerId(s.id)}
-                      className={`w-full flex items-center justify-between rounded-xl px-3 py-2.5 border text-left transition ${
+                      className={`w-full flex items-center justify-between rounded-xl px-3 py-2.5 border text-start transition ${
                         activeSignerId === s.id
                           ? 'border-white/40 bg-white/12 shadow'
                           : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
@@ -771,7 +757,7 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                       setActiveSignerId(nextId);
                       setNewSignerName('');
                     }}
-                    className="k-btn py-1.5 px-2.5 text-xs"
+                    className="k-btn k-btn--icon py-1.5 px-2.5 text-xs"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
@@ -788,14 +774,14 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => placeSignerBlock('signature-box')}
-                    className="rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] p-3.5 text-left transition"
+                    className="rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] p-3.5 text-start transition"
                   >
                     <div className="text-xs font-bold flex items-center gap-1.5 mb-1">
                       <span
                         style={{ backgroundColor: activeSigner?.color }}
                         className="h-2.5 w-2.5 rounded-full"
                       />
-                      ✍️ Cartouche « Signer ici »
+                      Cartouche « Signer ici »
                     </div>
                     <p className="text-[11px] text-white/60">
                       Ajoute un encadré codé par couleur sur la page active pour ce signataire.
@@ -805,14 +791,14 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => placeSignerBlock('paraphe-all')}
-                    className="rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] p-3.5 text-left transition"
+                    className="rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] p-3.5 text-start transition"
                   >
                     <div className="text-xs font-bold flex items-center gap-1.5 mb-1">
                       <span
                         style={{ backgroundColor: activeSigner?.color }}
                         className="h-2.5 w-2.5 rounded-full"
                       />
-                      🅿️ Cases Paraphe (toutes pages)
+                      Cases Paraphe (toutes pages)
                     </div>
                     <p className="text-[11px] text-white/60">
                       Réserve un emplacement de paraphe en bas de chaque page sans chevaucher les autres signataires.
@@ -822,10 +808,10 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => placeSignerBlock('date-field')}
-                    className="rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] p-3.5 text-left transition"
+                    className="rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] p-3.5 text-start transition"
                   >
                     <div className="text-xs font-bold flex items-center gap-1.5 mb-1">
-                      📅 Champ Date & Lieu
+                      Champ Date & Lieu
                     </div>
                     <p className="text-[11px] text-white/60">
                       Champ AcroForm interactif attribué à ce signataire.
@@ -835,10 +821,10 @@ export const FormsAndSignersModal: React.FC<FormsAndSignersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => placeSignerBlock('approval-check')}
-                    className="rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] p-3.5 text-left transition"
+                    className="rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] p-3.5 text-start transition"
                   >
                     <div className="text-xs font-bold flex items-center gap-1.5 mb-1">
-                      ☑️ Case « Bon pour accord »
+                      Case « Bon pour accord »
                     </div>
                     <p className="text-[11px] text-white/60">
                       Case à cocher accompagnée du nom du signataire.

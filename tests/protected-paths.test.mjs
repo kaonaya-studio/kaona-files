@@ -52,7 +52,7 @@ test('Windows: system and application folders are protected, the user folders ar
     'D:\\Apps\\Kaona Files (old)\\x',
     'C:\\Windows.old.txt',
     'C:\\Users\\kaona\\pagefile.sys',
-    '\\\\server\\share\\Program Files\\x',
+    '\\\\nas\\share\\Program Files\\x',
   ];
   for (const p of yes) assert.equal(isProtectedPath(p, WIN), true, p);
   for (const p of no) assert.equal(isProtectedPath(p, WIN), false, p);

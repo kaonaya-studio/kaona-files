@@ -46,7 +46,8 @@ test('langue persistée sous kaona:locale', () => {
 
 test('signalement de bug : relais Kaona seul, identifiant kaona-files', () => {
   const modal = read('src/components/BugReportModal.tsx');
-  assert.match(modal, /'https:\/\/os\.lucasmoreau\.fr\/api\/kaona-os\/bug-report'/);
+  assert.match(modal, /SERVICES\.bugRelay/);
+  assert.doesNotMatch(modal, /https?:\/\//);
   assert.match(modal, /app: 'kaona-files',/);
   assert.doesNotMatch(modal, /discord(app)?\.com\/api\/webhooks/i);
 });

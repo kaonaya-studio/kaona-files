@@ -195,55 +195,36 @@ export const ComparePdfModal: React.FC<ComparePdfModalProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {/* 4 Comparison Modes */}
-            <div className="flex rounded-xl bg-black/40 p-1 border border-white/10 gap-1">
-              <button
+            <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+              <button role="radio" aria-checked={viewMode === 'split'}
                 type="button"
                 onClick={() => setViewMode('split')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                  viewMode === 'split'
-                    ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                    : 'text-[var(--k-muted)] hover:text-white'
-                }`}
               >
-                <SplitSquareHorizontal className="h-3.5 w-3.5" />
-                Rideau A / B (Split)
-              </button>
-              <button
+<SplitSquareHorizontal className="h-3.5 w-3.5" />
+<span className="k-lab">Rideau A / B (Split)</span>
+</button>
+              <button role="radio" aria-checked={viewMode === 'side-by-side'}
                 type="button"
                 onClick={() => setViewMode('side-by-side')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                  viewMode === 'side-by-side'
-                    ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                    : 'text-[var(--k-muted)] hover:text-white'
-                }`}
               >
-                <Columns2 className="h-3.5 w-3.5" />
-                Côte à côte
-              </button>
-              <button
+<Columns2 className="h-3.5 w-3.5" />
+<span className="k-lab">Côte à côte</span>
+</button>
+              <button role="radio" aria-checked={viewMode === 'overlay'}
                 type="button"
                 onClick={() => setViewMode('overlay')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                  viewMode === 'overlay'
-                    ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                    : 'text-[var(--k-muted)] hover:text-white'
-                }`}
               >
-                <Layers className="h-3.5 w-3.5" />
-                Superposition
-              </button>
-              <button
+<Layers className="h-3.5 w-3.5" />
+<span className="k-lab">Superposition</span>
+</button>
+              <button role="radio" aria-checked={viewMode === 'diff'}
                 type="button"
                 onClick={() => setViewMode('diff')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                  viewMode === 'diff'
-                    ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                    : 'text-[var(--k-muted)] hover:text-white'
-                }`}
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                Différences ({diffRatioPercent}%)
-              </button>
+<Sparkles className="h-3.5 w-3.5" />
+<span className="k-lab">Différences ({diffRatioPercent}%)</span>
+</button>
             </div>
 
             <button
@@ -265,7 +246,7 @@ export const ComparePdfModal: React.FC<ComparePdfModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="k-btn k-btn--ghost p-2 rounded-lg"
+              className="k-btn k-btn k-btn--icon--ghost p-2 rounded-lg"
             >
               <X className="h-4 w-4" />
             </button>
@@ -279,7 +260,7 @@ export const ComparePdfModal: React.FC<ComparePdfModalProps> = ({
               type="button"
               disabled={pageIdx === 0}
               onClick={() => setPageIdx((p) => Math.max(0, p - 1))}
-              className="k-btn py-1 px-2"
+              className="k-btn k-btn--icon py-1 px-2"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
@@ -290,7 +271,7 @@ export const ComparePdfModal: React.FC<ComparePdfModalProps> = ({
               type="button"
               disabled={pageIdx >= maxPages - 1}
               onClick={() => setPageIdx((p) => Math.min(maxPages - 1, p + 1))}
-              className="k-btn py-1 px-2"
+              className="k-btn k-btn--icon py-1 px-2"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>

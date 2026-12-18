@@ -40,11 +40,9 @@ function listPrivateLanInterfaces(nets = os.networkInterfaces()) {
   return candidates;
 }
 
-/** The listen candidates without virtual / VPN adapters (falls back to all private ones). */
+/** The listen candidates without virtual / VPN adapters; none when only those exist. */
 function listListenAddresses(nets) {
-  const all = listPrivateLanInterfaces(nets);
-  const physical = all.filter((c) => c.score >= 100);
-  return physical.length ? physical : all;
+  return listPrivateLanInterfaces(nets).filter((c) => c.score >= 100);
 }
 
 const toInt = (ip) => ip.split('.').reduce((acc, p) => ((acc << 8) | (Number(p) & 255)) >>> 0, 0);

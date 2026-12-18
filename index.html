@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' http://127.0.0.1:11434 http://127.0.0.1:1234 http://127.0.0.1:47832 https://kaona-api.lucasmoreau.fr https://os.lucasmoreau.fr https://translate.googleapis.com https://api.mymemory.translated.net; object-src 'none'; base-uri 'self';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' http://127.0.0.1:11434 http://127.0.0.1:1234 http://127.0.0.1:47832 %KAONA_CONNECT_SRC% https://translate.googleapis.com https://api.mymemory.translated.net; object-src 'none'; base-uri 'self';" />
     <title>Kaona Files</title>
   </head>
   <body class="has-winctl">

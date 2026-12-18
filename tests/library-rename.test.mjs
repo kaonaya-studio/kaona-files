@@ -133,7 +133,7 @@ test('a target that appears after planning stops the batch and undoes it', async
 });
 
 test('UNC paths plan like local ones (no file system access needed)', () => {
-  const dir = '\\\\server\\data\\Music';
+  const dir = '\\\\nas\\data\\Music';
   const p = path.win32;
   if (process.platform !== 'win32') return;
   const plan = planRename(

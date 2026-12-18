@@ -237,8 +237,8 @@ test('documents opened from an archive leave no temp copy behind', async () => {
   assert.equal(payload.filePath, '');
   assert.equal(payload.textContent, 'secret');
   const main = fs.readFileSync(new URL('../electron/main.cjs', import.meta.url), 'utf8');
-  assert.ok(!main.includes("'kaona-zip-'"), 'no temp folder is created');
-  // …and leftover kaona-zip-XXXXXX folders are removed at startup.
+  assert.ok(!main.includes("'kaona-zip-'"), 'no temp folder is created any more');
+  // …and the copies left by earlier versions are removed at startup.
   const temp = work();
   const left = path.join(temp, 'kaona-zip-Ab12Cd');
   fs.mkdirSync(left);

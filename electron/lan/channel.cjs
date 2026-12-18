@@ -19,7 +19,11 @@ const ALPN = 'kaona-lan/1';
 const DEFAULTS = Object.freeze({
   handshakeMs: 10 * 1000,
   idleMs: 30 * 1000,
+  // the server gives an unknown socket this long to finish TLS, so a few silent sockets cannot
+  // hold the connection slots for long
+  serverHandshakeMs: 5 * 1000,
   maxConnections: 4,
+  maxConnectionsPerIp: 2,
   connectionsPerMinutePerIp: 10,
   queueHighWater: 8, // frames buffered before the socket is paused
 });
@@ -190,7 +194,7 @@ class Conn {
 /**
  * Server. opts: {
  *   identity, host, port = 0,
- *   classify(peerId: Buffer, remoteIp) => 'peer' | 'pairing' | null   (null: closed at once)
+ *   classify(peerId: Buffer, remoteIp) => 'peer' | 'pairing' | 'share' | null   (null: closed at once)
  *   onConn(conn, kind) => void,
  *   limits?: partial DEFAULTS, now?: () => ms
  * }
@@ -198,12 +202,13 @@ class Conn {
 function createServer({ identity, classify, onConn, limits = {}, now = Date.now }) {
   const L = { ...DEFAULTS, ...limits };
   const recent = new Map(); // ip -> [timestamps]
+  const openPerIp = new Map(); // ip -> open sockets
   let open = 0;
   const server = tls.createServer({
     ...baseTls(identity),
     requestCert: true,
     rejectUnauthorized: false,
-    handshakeTimeout: L.handshakeMs,
+    handshakeTimeout: Math.min(L.handshakeMs, L.serverHandshakeMs),
     secureOptions: crypto.constants.SSL_OP_NO_TICKET,
     sessionTimeout: 0,
   });
@@ -214,13 +219,18 @@ function createServer({ identity, classify, onConn, limits = {}, now = Date.now 
     list.push(t);
     recent.set(ip, list);
     if (recent.size > 256) for (const [k, v] of recent) if (!v.some((x) => t - x < 60 * 1000)) recent.delete(k);
-    if (open >= L.maxConnections || list.length > L.connectionsPerMinutePerIp) {
+    const mine = openPerIp.get(ip) || 0;
+    if (open >= L.maxConnections || mine >= L.maxConnectionsPerIp || list.length > L.connectionsPerMinutePerIp) {
       raw.destroy();
       return;
     }
     open += 1;
+    openPerIp.set(ip, mine + 1);
     raw.once('close', () => {
       open -= 1;
+      const left = (openPerIp.get(ip) || 1) - 1;
+      if (left > 0) openPerIp.set(ip, left);
+      else openPerIp.delete(ip);
     });
   });
   server.on('secureConnection', (socket) => {
@@ -232,9 +242,15 @@ function createServer({ identity, classify, onConn, limits = {}, now = Date.now 
     } catch {
       kind = null;
     }
-    if (kind !== 'peer' && kind !== 'pairing') {
+    if (kind !== 'peer' && kind !== 'pairing' && kind !== 'share') {
       socket.destroy();
       return;
+    }
+    if (kind === 'peer') {
+      // a paired key proved itself: its connections (a reachability probe, then the transfer)
+      // do not use up the per-minute budget meant for unknown sockets
+      const list = recent.get(normalizeIp(socket.remoteAddress));
+      if (list && list.length) list.pop();
     }
     const conn = new Conn(socket, peerId, L);
     try {

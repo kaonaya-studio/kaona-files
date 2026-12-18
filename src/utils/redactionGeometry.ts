@@ -33,7 +33,7 @@ type PatchLike = Pick<PageAnnotation, 'type' | 'x' | 'y' | 'width' | 'height' | 
  * True when a text item must be left out of a text export because a patch covers it.
  * A pdf.js text item is often a whole line: any contact with a redaction drops it, so a name
  * redacted mid-line never reaches the export. Whiteouts, magic eraser and native edits
- * are left out only when more than 40 % of the item's width is covered.
+ * keep the former rule (more than 40 % of the item's width covered).
  */
 export function textItemCoveredByPatch(item: NormalizedTextBox, a: PatchLike): boolean {
   if (!a.isNativeTextEdit && a.type !== 'redact' && a.type !== 'whiteout' && a.type !== 'magic-eraser') {

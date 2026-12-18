@@ -285,7 +285,7 @@ export const AutoParapheurModal: React.FC<AutoParapheurModalProps> = ({
 
       onApplyBatchAnnotations(batchByPage);
       onNotify(
-        `✍️ Parapheur appliqué (${parapheCount} paraphe(s)${
+        `Parapheur appliqué (${parapheCount} paraphe(s)${
           avoidedCollisions > 0
             ? `, ${avoidedCollisions} pied(s) de page évité(s) automatiquement`
             : ''
@@ -368,12 +368,11 @@ export const AutoParapheurModal: React.FC<AutoParapheurModalProps> = ({
                     className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs text-white"
                   >
                     <option value="auto-monogram">
-                      ✨ Monogramme manuscrit instantané ({customMonogram || 'LM'})
+                      Monogramme manuscrit instantané ({customMonogram || 'LM'})
                     </option>
                     {signatures.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.category === 'initials' ? '🅿️ ' : '✍️ '}
-                        {s.name}
+                                                {s.name}
                       </option>
                     ))}
                   </KaonaSelect>
@@ -479,7 +478,7 @@ export const AutoParapheurModal: React.FC<AutoParapheurModalProps> = ({
                     className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs text-white"
                   >
                     <option value="auto-cursive">
-                      ✍️ Signature manuscrite ({customFullName || 'Nom'})
+                      Signature manuscrite ({customFullName || 'Nom'})
                     </option>
                     {signatures.map((s) => (
                       <option key={s.id} value={s.id}>

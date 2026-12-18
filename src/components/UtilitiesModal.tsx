@@ -51,6 +51,7 @@ import { KaonaSelect } from './KaonaSelect';
 import { redactionSafeWorkspace } from '../utils/redactionSafeWorkspace';
 import { useI18n } from '../i18n/I18nContext';
 import { confirmWork, type KaonaConfirmInstance } from '../utils/kaonaKit';
+import { SERVICES } from '../config/services';
 
 export type UtilityTab =
   | 'converter'
@@ -201,7 +202,7 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
   const [isExtractingImages, setIsExtractingImages] = useState<boolean>(false);
 
   // QR Code Generator state
-  const [qrContent, setQrContent] = useState<string>('https://kaona.lucasmoreau.fr');
+  const [qrContent, setQrContent] = useState<string>(SERVICES.site);
   const [qrCaption, setQrCaption] = useState<string>('VÉRIFIÉ KAONA');
   const [qrColor, setQrColor] = useState<string>('#0f172a');
   const [qrLightBg, setQrLightBg] = useState<boolean>(true);
@@ -353,100 +354,93 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
       >
         {/* Header Navigation Tabs */}
         <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-white/10 shrink-0">
-          <div className="flex sm:flex-wrap items-center gap-1 overflow-x-auto no-scrollbar">
+          <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
             <button
               type="button"
               onClick={() => setTab('converter')}
-              className={`k-btn text-xs py-1.5 px-2.5 ${
-                tab === 'converter' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'converter'}
             >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
-              Images ⇄ PDF & Livret
-            </button>
+<ArrowLeftRight className="h-3.5 w-3.5" />
+<span className="k-lab">Images ⇄ PDF & Livret</span>
+</button>
 
             <button
               type="button"
               onClick={() => setTab('ocr-md')}
-              className={`k-btn text-xs py-1.5 px-2.5 ${
-                tab === 'ocr-md' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'ocr-md'}
             >
-              <ScanText className="h-3.5 w-3.5" />
-              OCR, Markdown (.md) & Images
-            </button>
+<ScanText className="h-3.5 w-3.5" />
+<span className="k-lab">OCR, Markdown (.md) & Images</span>
+</button>
 
             <button
               type="button"
               onClick={() => setTab('magic-scan')}
-              className={`k-btn text-xs py-1.5 px-2.5 ${
-                tab === 'magic-scan' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'magic-scan'}
             >
-              <Wand2 className="h-3.5 w-3.5" />
-              Baguette Magique & Scan
-            </button>
+<Wand2 className="h-3.5 w-3.5" />
+<span className="k-lab">Baguette Magique & Scan</span>
+</button>
 
             <button
               type="button"
               onClick={() => setTab('security')}
-              className={`k-btn text-xs py-1.5 px-2.5 ${
-                tab === 'security' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'security'}
             >
-              <Lock className="h-3.5 w-3.5" />
-              Mot de passe & Sécurité
-            </button>
+<Lock className="h-3.5 w-3.5" />
+<span className="k-lab">Mot de passe & Sécurité</span>
+</button>
 
             <button
               type="button"
               onClick={() => setTab('qrcode')}
-              className={`k-btn text-xs py-1.5 px-2.5 ${
-                tab === 'qrcode' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'qrcode'}
             >
-              <QrCode className="h-3.5 w-3.5" />
-              QR Code
-            </button>
+<QrCode className="h-3.5 w-3.5" />
+<span className="k-lab">QR Code</span>
+</button>
 
             <button
               type="button"
               onClick={() => setTab('stamps')}
-              className={`k-btn text-xs py-1.5 px-2.5 ${
-                tab === 'stamps' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'stamps'}
             >
-              <Stamp className="h-3.5 w-3.5" />
-              Tampons
-            </button>
+<Stamp className="h-3.5 w-3.5" />
+<span className="k-lab">Tampons</span>
+</button>
 
             <button
               type="button"
               onClick={() => setTab('watermark')}
-              className={`k-btn text-xs py-1.5 px-2.5 ${
-                tab === 'watermark' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'watermark'}
             >
-              <Droplets className="h-3.5 w-3.5" />
-              Filigrane
-            </button>
+<Droplets className="h-3.5 w-3.5" />
+<span className="k-lab">Filigrane</span>
+</button>
 
             <button
               type="button"
               onClick={() => setTab('metadata')}
-              className={`k-btn text-xs py-1.5 px-2.5 ${
-                tab === 'metadata' ? 'is-active' : ''
-              }`}
+              role="radio"
+ aria-checked={tab === 'metadata'}
             >
-              <FileCode2 className="h-3.5 w-3.5" />
-              Métadonnées
-            </button>
+<FileCode2 className="h-3.5 w-3.5" />
+<span className="k-lab">Métadonnées</span>
+</button>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="k-btn k-btn--ghost p-2 rounded-lg shrink-0"
+            className="k-btn k-btn k-btn--icon--ghost p-2 rounded-lg shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
@@ -620,7 +614,7 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
                       onClose();
                       onQuickExportFormat('png', false);
                     }}
-                    className="k-glass-card p-3 text-left hover:border-[var(--k-accent)] transition"
+                    className="k-glass-card p-3 text-start hover:border-[var(--k-accent)] transition"
                   >
                     <div className="text-xs font-semibold text-white">PDF → PNG</div>
                     <div className="text-[11px] text-[var(--k-dim)] mt-0.5">
@@ -634,7 +628,7 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
                       onClose();
                       onQuickExportFormat('jpeg', false);
                     }}
-                    className="k-glass-card p-3 text-left hover:border-[var(--k-accent)] transition"
+                    className="k-glass-card p-3 text-start hover:border-[var(--k-accent)] transition"
                   >
                     <div className="text-xs font-semibold text-white">PDF → JPEG</div>
                     <div className="text-[11px] text-[var(--k-dim)] mt-0.5">
@@ -648,7 +642,7 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
                       onClose();
                       onQuickExportFormat('webp', false);
                     }}
-                    className="k-glass-card p-3 text-left hover:border-[var(--k-accent)] transition"
+                    className="k-glass-card p-3 text-start hover:border-[var(--k-accent)] transition"
                   >
                     <div className="text-xs font-semibold text-white">PDF → WebP</div>
                     <div className="text-[11px] text-[var(--k-dim)] mt-0.5">
@@ -662,7 +656,7 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
                       onClose();
                       onQuickExportFormat('png', true);
                     }}
-                    className="k-glass-card p-3 text-left hover:border-[var(--k-accent)] transition"
+                    className="k-glass-card p-3 text-start hover:border-[var(--k-accent)] transition"
                   >
                     <div className="text-xs font-semibold text-[var(--k-accent)]">
                       Panorama Vertical
@@ -749,43 +743,29 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
           {tab === 'ocr-md' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex rounded-xl bg-black/40 p-1 border border-white/10 gap-1">
-                  <button
+                <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+                  <button role="radio" aria-checked={ocrSubMode === 'extract-text'}
                     type="button"
                     onClick={() => setOcrSubMode('extract-text')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                      ocrSubMode === 'extract-text'
-                        ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                        : 'text-[var(--k-muted)] hover:text-white'
-                    }`}
                   >
-                    PDF → Markdown (.md) / Texte / OCR
-                  </button>
-                  <button
+<span className="k-lab">PDF → Markdown (.md) / Texte / OCR</span>
+</button>
+                  <button role="radio" aria-checked={ocrSubMode === 'md-editor'}
                     type="button"
                     onClick={() => setOcrSubMode('md-editor')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                      ocrSubMode === 'md-editor'
-                        ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                        : 'text-[var(--k-muted)] hover:text-white'
-                    }`}
                   >
-                    Lire / Convertir un fichier .MD → PDF
-                  </button>
-                  <button
+<span className="k-lab">Lire / Convertir un fichier .MD → PDF</span>
+</button>
+                  <button role="radio" aria-checked={ocrSubMode === 'extract-images'}
                     type="button"
                     onClick={() => {
                       setOcrSubMode('extract-images');
                       if (extractedImages.length === 0) handleExtractImagesNow();
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                      ocrSubMode === 'extract-images'
-                        ? 'bg-[var(--k-accent)] text-[#0b0c10] font-semibold'
-                        : 'text-[var(--k-muted)] hover:text-white'
-                    }`}
                   >
-                    Extraire toutes les images du PDF
-                  </button>
+<span className="k-lab">Extraire toutes les images du PDF</span>
+</button>
                 </div>
               </div>
 
@@ -794,22 +774,22 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
                   <div className="k-glass-card p-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-[var(--k-muted)]">Format extrait :</span>
-                      {(['markdown', 'plain', 'json'] as const).map((fmt) => (
-                        <button
-                          key={fmt}
-                          type="button"
-                          onClick={() => setExtractedFormat(fmt)}
-                          className={`k-btn py-1 px-2.5 text-xs ${
-                            extractedFormat === fmt ? 'is-active' : ''
-                          }`}
-                        >
-                          {fmt === 'markdown'
-                            ? 'Markdown (.md)'
-                            : fmt === 'plain'
-                            ? 'Texte brut (.txt)'
-                            : 'JSON structuré (.json)'}
-                        </button>
-                      ))}
+                      <div className="k-seg k-seg--sm" role="radiogroup">
+                        <span className="k-seg__th" />
+                        {(['markdown', 'plain', 'json'] as const).map((fmt) => (
+                          <button
+                            key={fmt}
+                            type="button"
+                            role="radio"
+                            aria-checked={extractedFormat === fmt}
+                            onClick={() => setExtractedFormat(fmt)}
+                          >
+                            <span className="k-lab">
+                              {fmt === 'markdown' ? 'Markdown' : fmt === 'plain' ? 'Texte' : 'JSON'}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                       <span className="text-[11px] text-[var(--k-dim)] ml-2">
                         ({extractedWordCount} mots détectés)
                       </span>
@@ -859,7 +839,7 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
 
                   {isRunningOcr && (
                     <div className="text-xs text-[var(--k-accent)] px-1">
-                      ✦ {ocrStatusText} ({ocrProgress}%)
+                      {ocrStatusText} ({ocrProgress}%)
                     </div>
                   )}
 
@@ -1105,15 +1085,15 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {(
                     [
-                      { id: 'auto', label: '✨ Auto-Boost', sub: 'Équilibre idéal' },
-                      { id: 'vivid', label: '🎨 Couleurs Vives', sub: 'Saturation & éclat' },
-                      { id: 'clean-scan', label: '📄 Scan Ultra-Propre', sub: 'Fond blanc pur' },
-                      { id: 'warm', label: '☀️ Lecture Confort', sub: 'Ton papier doux' },
+                      { id: 'auto', label: 'Auto-Boost', sub: 'Équilibre idéal' },
+                      { id: 'vivid', label: 'Couleurs Vives', sub: 'Saturation & éclat' },
+                      { id: 'clean-scan', label: 'Scan Ultra-Propre', sub: 'Fond blanc pur' },
+                      { id: 'warm', label: 'Lecture Confort', sub: 'Ton papier doux' },
                     ] as const
                   ).map((p) => {
                     const active = magic.enabled && magic.preset === p.id;
                     return (
-                      <button
+                      <button className="k-btn k-opt w-full" aria-pressed={active}
                         key={p.id}
                         type="button"
                         onClick={() =>
@@ -1123,11 +1103,6 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
                             preset: p.id,
                           })
                         }
-                        className={`k-glass-card p-3 text-left transition ${
-                          active
-                            ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)]'
-                            : ''
-                        }`}
                       >
                         <div className="text-xs font-semibold text-white">{p.label}</div>
                         <div className="text-[11px] text-[var(--k-dim)] mt-0.5">{p.sub}</div>
@@ -1662,7 +1637,7 @@ export const UtilitiesModal: React.FC<UtilitiesModalProps> = ({
                         setCustomStampSubtext(preset.subtext);
                         setCustomStampColor(preset.color);
                       }}
-                      className="k-glass-card p-3 text-left transition"
+                      className="k-glass-card p-3 text-start transition"
                     >
                       <div
                         style={{ color: preset.color }}

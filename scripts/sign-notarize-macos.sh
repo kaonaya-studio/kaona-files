@@ -1,21 +1,19 @@
 #!/bin/bash
 # Signs "Kaona Files.app" with the Developer ID under the hardened runtime, notarizes it
 # with Apple, staples the ticket, then writes the zip and the dmg (both notarized), and their
-# update signatures (.sig) when KAONA_UPDATE_SIGNING_KEY names the Ed25519 key file.
+# update signatures (.sig) when the Ed25519 key is on this Mac. Same flow as Kaona Wheel/Capture.
 #
-# Run it from a session that can use the login keychain (codesign needs it):
+# Run it from the Mac's Terminal (the keychain refuses codesign over SSH):
 #   bash scripts/sign-notarize-macos.sh "release/mac-arm64/Kaona Files.app"
-# Notarization alone (no keychain needed, the dmg is then left unsigned but notarized), on an
-# app already signed with the hardened runtime:
+# Notarization alone (works over SSH: no keychain needed, the dmg is then left unsigned but
+# notarized), on an app already signed with the hardened runtime:
 #   bash scripts/sign-notarize-macos.sh "release/mac-arm64/Kaona Files.app" --notarize-only
-# Signature alone (used by build-macos-app.sh; needs the keychain, see above):
+# Signature alone (used by build-macos-app.sh; fails over SSH, see above):
 #   bash scripts/sign-notarize-macos.sh "release/mac-arm64/Kaona Files.app" --sign-only
 #
-# Notarization uses an App Store Connect API key, named by variables only (no default location):
-#   ASC_KEY_ID          key id
-#   ASC_KEY_FILE        path of the AuthKey_<ASC_KEY_ID>.p8 file
-#   ASC_ISSUER_ID       issuer id (or ASC_ISSUER_ID_FILE, a file holding it)
-# Nothing is printed from those values. NO_DMG=1 skips the dmg (zip only).
+# Notarization uses the App Store Connect API key of the Mac:
+#   ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8 and ~/.appstoreconnect/issuer-id.txt
+# (KEY_ID: required ASC_KEY_ID=..., no default). Nothing is printed from those files. NO_DMG=1 skips the dmg (zip only).
 set -euo pipefail
 
 APP="${1:-}"
@@ -44,7 +42,7 @@ deepest_first() { awk -F/ '{ print NF "\t" $0 }' | sort -rn | cut -f2-; }
 
 if [ "$MODE" != "--notarize-only" ]; then
   if [ "${SIGN_TEST_ADHOC:-}" = "1" ]; then
-    # Tests only: same walk, ad hoc signature, no Apple timestamp.
+    # Tests over SSH only: same walk, ad hoc signature, no Apple timestamp.
     ID="-"; TS="--timestamp=none"
   else
     ID="$(security find-identity -v -p codesigning | awk '/Developer ID Application/ {print $2; exit}')"
@@ -74,15 +72,9 @@ case "$FLAGS" in
 esac
 
 KEY_ID="${ASC_KEY_ID:?ASC_KEY_ID manquant : identifiant de la clé App Store Connect (AuthKey_<ID>.p8)}"
-KEY="${ASC_KEY_FILE:?ASC_KEY_FILE manquant : chemin du fichier AuthKey_<ID>.p8 de la clé App Store Connect}"
-[ -f "$KEY" ] || { echo "ASC_KEY_FILE ne désigne pas un fichier lisible"; exit 1; }
-if [ -n "${ASC_ISSUER_ID_FILE:-}" ]; then
-  [ -f "$ASC_ISSUER_ID_FILE" ] || { echo "ASC_ISSUER_ID_FILE ne désigne pas un fichier lisible"; exit 1; }
-  ISSUER="$(tr -d ' \n\r' < "$ASC_ISSUER_ID_FILE")"
-else
-  ISSUER="$(printf '%s' "${ASC_ISSUER_ID:-}" | tr -d ' \n\r')"
-fi
-[ -n "$ISSUER" ] || { echo "ASC_ISSUER_ID (ou ASC_ISSUER_ID_FILE) manquant : issuer id App Store Connect"; exit 1; }
+KEY="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
+ISSUER="$(tr -d ' \n\r' < "$HOME/.appstoreconnect/issuer-id.txt")"
+[ -f "$KEY" ] && [ -n "$ISSUER" ] || { echo "Clé App Store Connect ou issuer-id introuvable"; exit 1; }
 notarize() { xcrun notarytool submit "$1" --key "$KEY" --key-id "$KEY_ID" --issuer "$ISSUER" --wait; }
 
 echo "2. Notarisation Apple de l'app…"
@@ -108,12 +100,12 @@ if [ "${NO_DMG:-}" != "1" ]; then
   ln -s /Applications "$STAGE_DMG/Applications"
   hdiutil create -volname "Kaona Files" -srcfolder "$STAGE_DMG" -ov -format UDZO "$DMG" >/dev/null
   rm -rf "$STAGE_DMG"
-  # The dmg signature needs the keychain. With --notarize-only it is skipped:
+  # The dmg signature needs the keychain (Terminal). Over SSH (--notarize-only) it is skipped:
   # Apple notarizes an unsigned dmg whose app is signed, and the stapled ticket is what
   # Gatekeeper checks.
   DMG_ID="$(security find-identity -v -p codesigning 2>/dev/null | awk '/Developer ID Application/ {print $2; exit}' || true)"
   if [ "${SIGN_TEST_ADHOC:-}" != "1" ] && [ -n "$DMG_ID" ]; then
-    codesign --force --timestamp -s "$DMG_ID" "$DMG" || echo "dmg non signé (trousseau indisponible) : notarisé quand même"
+    codesign --force --timestamp -s "$DMG_ID" "$DMG" || echo "dmg non signé (trousseau indisponible, SSH ?) : notarisé quand même"
   fi
   notarize "$DMG"
   xcrun stapler staple "$DMG"
@@ -125,7 +117,7 @@ if [ -n "${KAONA_UPDATE_SIGNING_KEY:-}" ] && [ -f "${KAONA_UPDATE_SIGNING_KEY}" 
   FILES=("$ZIP"); [ -f "$DMG" ] && [ "${NO_DMG:-}" != "1" ] && FILES+=("$DMG")
   node "$ROOT/scripts/sign-update.mjs" "${FILES[@]}"
 else
-  echo "KAONA_UPDATE_SIGNING_KEY absent ou illisible : signer le zip/dmg là où la clé est disponible avec"
+  echo "Clé Ed25519 absente de ce Mac : rapatrier le zip/dmg sur le PC Windows puis"
   echo "  node scripts/sign-update.mjs \"release/$(basename "$ZIP")\""
   shasum -a 256 "$ZIP"
 fi

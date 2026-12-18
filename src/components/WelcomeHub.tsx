@@ -35,8 +35,9 @@ import type {
 import { formatBytes } from '../utils/pdfEngine';
 import { searchAcrossEntireLibrary } from '../utils/libraryPersistence';
 import { useI18n } from '../i18n/I18nContext';
+import { viewerString } from '../i18n/viewerStrings';
 import type { TranslationKey } from '../i18n/translations';
-import { flipWith, getKaonaMotion, placePill, playKaonaSound } from '../utils/kaonaKit';
+import { flipWith, getKaonaMotion, playKaonaSound } from '../utils/kaonaKit';
 
 interface WelcomeHubProps {
   recentDocs: RecentDocumentEntry[];
@@ -75,6 +76,10 @@ interface WelcomeHubProps {
   } | null;
   onResumeSession?: () => void;
   onDismissSession?: () => void;
+  /** Desktop window shell: action tiles, and a click on a recent selects it for the details panel. */
+  desktopShell?: boolean;
+  selectedRecentId?: string | null;
+  onSelectRecent?: (entry: RecentDocumentEntry) => void;
 }
 
 const COLLECTION_TABS: Array<{ id: LibraryCollectionId; labelKey: TranslationKey }> = [
@@ -112,8 +117,11 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
   resumableSession,
   onResumeSession,
   onDismissSession,
+  desktopShell = false,
+  selectedRecentId = null,
+  onSelectRecent,
 }) => {
-  const { t, localeBcp47 } = useI18n();
+  const { t, localeBcp47, language } = useI18n();
 
   const [activeCollection, setActiveCollection] = useState<LibraryCollectionId>('all');
   const [libraryViewMode, setLibraryViewMode] = useState<'grid' | 'list'>('grid');
@@ -287,19 +295,6 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
     return list;
   }, [libraryEntries, pendingRemovals, activeCollection, librarySortBy, librarySortAsc]);
 
-  // Kit 1.2.0 pills: placed on mount / resize, slid on change
-  useEffect(() => {
-    const place = (instant: boolean) => {
-      placePill(collectionTabsRef.current, collectionTabsRef.current?.querySelector('[aria-selected="true"]') ?? null, instant);
-      placePill(sortTabsRef.current, sortTabsRef.current?.querySelector('[aria-pressed="true"]') ?? null, instant);
-      placePill(viewTabsRef.current, viewTabsRef.current?.querySelector('[aria-pressed="true"]') ?? null, instant);
-    };
-    place(false);
-    const onResize = () => place(true);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [activeCollection, librarySortBy, libraryViewMode, globalQuery, libraryEntries.length]);
-
   // Each collection shows how many documents it holds; the number
   // moves one notch when a document joins or leaves it (counter sets the final text at once).
   const collectionCounts = React.useMemo(() => {
@@ -452,7 +447,13 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
   ];
 
   return (
-    <div className="w-full max-w-5xl mx-auto py-2 sm:py-5 px-3.5 sm:px-6 select-none space-y-3.5 sm:space-y-4">
+    <div
+      className={
+        desktopShell
+          ? 'k-hub w-full select-none space-y-4'
+          : 'w-full max-w-5xl mx-auto py-2 sm:py-5 px-3.5 sm:px-6 select-none space-y-3.5 sm:space-y-4'
+      }
+    >
       {/* Compact Intro Header (no duplicate app name badge or duplicate header pills) */}
       <div>
         <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-white">
@@ -516,6 +517,28 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
         </div>
       )}
 
+      {/* Desktop shell: four action tiles */}
+      {desktopShell ? (
+        <div className="k-tiles">
+          <button type="button" onClick={onOpenFile} className="k-tile is-main" title={t('welcome.openFileDesc')}>
+            <span className="k-tile__ic"><FileUp aria-hidden="true" /></span>
+            <b>{t('welcome.openFile')}</b>
+          </button>
+          <button type="button" onClick={onCreateBlankPdf} className="k-tile" title={t('welcome.newBlankDesc')}>
+            <span className="k-tile__ic"><FilePlus2 aria-hidden="true" /></span>
+            <b>{t('welcome.blankShort')}</b>
+          </button>
+          <button type="button" onClick={onMergeFiles} className="k-tile" title={t('welcome.mergeDesc')}>
+            <span className="k-tile__ic"><Files aria-hidden="true" /></span>
+            <b>{t('welcome.mergeShort')}</b>
+          </button>
+          <button type="button" onClick={onScanDocument || onOpenSmartphoneScan} className="k-tile" title={t('welcome.scanA4Desc')}>
+            <span className="k-tile__ic"><ScanLine aria-hidden="true" /></span>
+            <b>Scan A4</b>
+          </button>
+        </div>
+      ) : (
+      <>
       {/* Compact Primary Action Strip: Open Document + Quick Create / Merge / Scan */}
       <div className="k-glass-card p-3 sm:p-3.5 border-white/14 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <button
@@ -526,7 +549,7 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
           <FileUp className="h-4 w-4 shrink-0" />
           <span>{t('welcome.openFile')}</span>
           <span className="text-[10px] opacity-70 font-normal hidden lg:inline">
-            (PDF, EPUB, DOCX, MD, Images)
+            (PDF, EPUB, DOCX, MD, {viewerString(language, 'images')})
           </span>
         </button>
 
@@ -575,6 +598,8 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
           </button>
         </div>
       </div>
+      </>
+      )}
 
       {sourcesSlot}
 
@@ -635,7 +660,7 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                         onReopenLibraryEntry(matchedEntry, hit.pageIndex);
                       }}
                       data-kaona-survol="hover"
-                      className="w-full rounded-xl border border-white/10 bg-black/40 hover:border-[var(--k-accent)]/50 hover:bg-white/[0.05] p-2.5 flex items-center gap-2.5 text-left transition cursor-pointer"
+                      className="w-full rounded-xl border border-white/10 bg-black/40 hover:border-[var(--k-accent)]/50 hover:bg-white/[0.05] p-2.5 flex items-center gap-2.5 text-start transition cursor-pointer"
                     >
                       {hit.coverDataUrl ? (
                         <img
@@ -673,9 +698,10 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 pb-0.5">
                 <div
                   ref={collectionTabsRef}
-                  role="tablist"
-                  className="k-pill-accent flex items-center gap-1 overflow-x-auto no-scrollbar"
+                  role="radiogroup"
+                  className="k-seg k-seg--sm"
                 >
+                  <span className="k-seg__th" />
                   {COLLECTION_TABS.map((tab) => {
                     const active = activeCollection === tab.id;
                     return (
@@ -683,34 +709,32 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                         key={tab.id}
                         ref={tab.id === 'favorites' ? favoritesTabRef : undefined}
                         type="button"
-                        role="tab"
-                        aria-selected={active}
+                        role="radio"
+                        aria-checked={active}
                         onClick={() => {
                           playKaonaSound('click');
                           flipWith(libraryContainerRef.current, () => setActiveCollection(tab.id));
                         }}
                         data-kaona-survol="hover"
-                        className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap border transition-colors ${
-                          active
-                            ? 'border-transparent text-[#0b0c10]'
-                            : 'border-white/10 text-slate-400 hover:text-white'
-                        }`}
                       >
-                        {t(tab.labelKey)}
-                        <span
-                          ref={(el) => {
-                            countRefs.current[tab.id] = el;
-                          }}
-                          className="ml-1 tabular-nums opacity-70 empty:hidden"
-                          data-collection-count={tab.id}
-                        />
+                        <span className="k-lab">
+                          {t(tab.labelKey)}
+                          <span
+                            ref={(el) => {
+                              countRefs.current[tab.id] = el;
+                            }}
+                            className="ml-1 tabular-nums opacity-70 empty:hidden"
+                            data-collection-count={tab.id}
+                          />
+                        </span>
                       </button>
                     );
                   })}
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <div ref={sortTabsRef} className="k-pill-soft flex items-center gap-1">
+                  <div ref={sortTabsRef} className="k-seg k-seg--sm" role="group" aria-label={t('lib.sortRecent')}>
+                  <span className="k-seg__th" />
                   {(
                     [
                       { id: 'recent', label: t('lib.sortRecent') },
@@ -725,14 +749,8 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                         type="button"
                         onClick={() => handleCycleSort(sortOpt.id)}
                         aria-pressed={isCurrent}
-                        data-kaona-survol="hover"
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium border transition-colors ${
-                          isCurrent
-                            ? 'border-[var(--k-accent)]/50 text-white'
-                            : 'border-white/10 text-slate-400 hover:text-white'
-                        }`}
                       >
-                        <span>{sortOpt.label}</span>
+                        <span className="k-lab">{sortOpt.label}</span>
                         {isCurrent && (
                           <ChevronDown
                             className={`h-3 w-3 k-sort-chevron ${
@@ -745,19 +763,14 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                   })}
                   </div>
 
-                  <div ref={viewTabsRef} className="k-pill-accent inline-flex items-center rounded-md border border-white/10 bg-white/[0.03] p-0.5">
+                  <div ref={viewTabsRef} className="k-seg k-seg--sm k-seg--icons" role="group">
+                    <span className="k-seg__th" />
                     <button
                       type="button"
                       onClick={() => handleToggleViewMode('grid')}
                       title={t('lib.viewGrid')}
                       aria-label={t('lib.viewGrid')}
                       aria-pressed={libraryViewMode === 'grid'}
-                      data-kaona-survol="hover"
-                      className={`p-1 rounded transition-colors ${
-                        libraryViewMode === 'grid'
-                          ? 'text-[#0b0c10]'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
                     >
                       <LayoutGrid className="h-3 w-3" />
                     </button>
@@ -767,12 +780,6 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                       title={t('lib.viewList')}
                       aria-label={t('lib.viewList')}
                       aria-pressed={libraryViewMode === 'list'}
-                      data-kaona-survol="hover"
-                      className={`p-1 rounded transition-colors ${
-                        libraryViewMode === 'list'
-                          ? 'text-[#0b0c10]'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
                     >
                       <List className="h-3 w-3" />
                     </button>
@@ -815,7 +822,7 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                         <button
                           type="button"
                           onClick={() => onReopenLibraryEntry(entry, entry.lastPageIndex)}
-                          className="relative aspect-[3/4] w-full bg-gradient-to-br from-slate-800 to-slate-950 overflow-hidden flex items-center justify-center text-left cursor-pointer"
+                          className="relative aspect-[3/4] w-full bg-gradient-to-br from-slate-800 to-slate-950 overflow-hidden flex items-center justify-center text-start cursor-pointer"
                         >
                           {entry.coverDataUrl ? (
                             <img
@@ -903,7 +910,7 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                         <button
                           type="button"
                           onClick={() => onReopenLibraryEntry(entry, entry.lastPageIndex)}
-                          className="p-2 text-left cursor-pointer"
+                          className="p-2 text-start cursor-pointer"
                         >
                           <div className="text-[11px] font-semibold text-white truncate">
                             {entry.title || entry.name}
@@ -940,7 +947,7 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                 title={tool.desc}
                 data-kaona-survol="hover"
                 data-kaona-son="click"
-                className="k-glass-card group px-2.5 py-2 text-left flex items-center gap-2.5 transition hover:border-[rgba(var(--k-accent-rgb),0.55)] hover:bg-white/[0.05] active:bg-white/[0.08] cursor-pointer min-w-0"
+                className="k-glass-card group px-2.5 py-2 text-start flex items-center gap-2.5 transition hover:border-[rgba(var(--k-accent-rgb),0.55)] hover:bg-white/[0.05] active:bg-white/[0.08] cursor-pointer min-w-0"
               >
                 <div className="h-7 w-7 rounded-lg bg-white/[0.04] text-[var(--k-accent)] border border-white/10 group-hover:bg-[rgba(var(--k-accent-rgb),0.15)] flex items-center justify-center shrink-0 transition">
                   <Icon className="h-3.5 w-3.5" />
@@ -949,9 +956,11 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                   <div className="text-[11.5px] font-semibold text-white leading-tight line-clamp-2 sm:truncate">
                     {tool.shortTitle}
                   </div>
-                  <div className="text-[10px] text-[var(--k-dim)] truncate hidden sm:block">
-                    {tool.desc}
-                  </div>
+                  {!desktopShell && (
+                    <div className="text-[10px] text-[var(--k-dim)] truncate hidden sm:block">
+                      {tool.desc}
+                    </div>
+                  )}
                 </div>
               </button>
             );
@@ -1000,8 +1009,22 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onReopenRecent(item)}
-                  className="w-full py-2 px-1.5 flex items-center justify-between gap-2.5 text-left rounded-lg hover:bg-white/[0.04] transition"
+                  onClick={() => (onSelectRecent ? onSelectRecent(item) : onReopenRecent(item))}
+                  onDoubleClick={onSelectRecent ? () => onReopenRecent(item) : undefined}
+                  onKeyDown={
+                    onSelectRecent
+                      ? (e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            onReopenRecent(item);
+                          }
+                        }
+                      : undefined
+                  }
+                  aria-pressed={onSelectRecent ? selectedRecentId === item.id : undefined}
+                  className={`k-recent w-full py-2 px-1.5 flex items-center justify-between gap-2.5 text-start rounded-lg hover:bg-white/[0.04] transition${
+                    selectedRecentId === item.id ? ' is-sel' : ''
+                  }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="inline-flex h-6 w-8 items-center justify-center rounded bg-white/[0.06] border border-white/10 text-[9.5px] font-mono font-bold uppercase text-[var(--k-accent)] shrink-0">

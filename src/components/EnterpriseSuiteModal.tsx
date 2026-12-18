@@ -622,7 +622,7 @@ export const EnterpriseSuiteModal: React.FC<EnterpriseSuiteModalProps> = ({
                         <button
                           type="button"
                           onClick={handleUnlockPendingP12}
-                          className="k-btn k-btn--soft py-2 px-2.5 text-[11px] shrink-0"
+                          className="k-btn k-btn k-btn--icon--soft py-2 px-2.5 text-[11px] shrink-0"
                           title={`Déverrouiller ${pendingP12Name}`}
                         >
                           <KeyRound className="h-3.5 w-3.5 text-emerald-400" />

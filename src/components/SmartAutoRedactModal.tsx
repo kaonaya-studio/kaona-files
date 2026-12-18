@@ -140,7 +140,7 @@ export const SmartAutoRedactModal: React.FC<SmartAutoRedactModalProps> = ({
     const byPage = buildRedactionAnnotations(selectedCandidates, visualStyle);
     onApplyBatchAnnotations(byPage);
     onNotify(
-      `🛡️ ${selectedCandidates.length} zone(s) sensible(s) caviardée(s) sur le document (annulable via Ctrl+Z)`
+      `${selectedCandidates.length} zone(s) sensible(s) caviardée(s) sur le document (annulable via Ctrl+Z)`
     );
     onClose();
   };
@@ -175,7 +175,7 @@ export const SmartAutoRedactModal: React.FC<SmartAutoRedactModalProps> = ({
         'pdf'
       );
       onNotify(
-        `🔒 PDF définitivement caviardé & purgé exporté (${formatBytes(safeBytes.byteLength)}) !`
+        `PDF définitivement caviardé & purgé exporté (${formatBytes(safeBytes.byteLength)}) !`
       );
     } catch (err) {
       console.error('Hard redaction export failed:', err);
@@ -219,7 +219,7 @@ export const SmartAutoRedactModal: React.FC<SmartAutoRedactModalProps> = ({
             type="button"
             disabled={isExportingHard}
             onClick={onClose}
-            className="k-btn p-1.5 rounded-lg text-white/60 hover:text-white"
+            className="k-btn k-btn--icon p-1.5 rounded-lg text-white/60 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -307,7 +307,7 @@ export const SmartAutoRedactModal: React.FC<SmartAutoRedactModalProps> = ({
                       type="button"
                       disabled={stat.total === 0}
                       onClick={() => toggleCategorySelection(cat.id)}
-                      className="flex items-center gap-2 text-left min-w-0 flex-1"
+                      className="flex items-center gap-2 text-start min-w-0 flex-1"
                     >
                       {activeSome ? (
                         <CheckSquare className="h-3.5 w-3.5 text-rose-300 shrink-0" />
@@ -433,12 +433,12 @@ export const SmartAutoRedactModal: React.FC<SmartAutoRedactModalProps> = ({
                 onChange={(e) => setVisualStyle(e.target.value as RedactVisualStyle)}
                 className="k-input w-full py-1.5 px-2.5 text-xs"
               >
-                <option value="solid-black">⬛ Noir Caviardage Opaque (Standard)</option>
+                <option value="solid-black">Noir Caviardage Opaque (Standard)</option>
                 <option value="label-confidential">
-                  ⬛ Noir + mention [CONFIDENTIEL]
+                  Noir + mention [CONFIDENTIEL]
                 </option>
-                <option value="label-rgpd">⬛ Noir + mention [RGPD]</option>
-                <option value="clean-whiteout">⬜ Masquage Blanc Propre</option>
+                <option value="label-rgpd">Noir + mention [RGPD]</option>
+                <option value="clean-whiteout">Masquage Blanc Propre</option>
               </KaonaSelect>
             </div>
 

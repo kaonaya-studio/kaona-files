@@ -196,7 +196,7 @@ export const PageOrganizerModal: React.FC<PageOrganizerModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="k-btn k-btn--ghost p-2 rounded-lg"
+              className="k-btn k-btn k-btn--icon--ghost p-2 rounded-lg"
             >
               <X className="h-4 w-4" />
             </button>

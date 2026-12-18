@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { sha256Hex, hashLookupUrl, bytesToHex } from '../src/utils/fileHash.ts';
+import { sha256Hex, bytesToHex, extractSha256, compareSha256 } from '../src/utils/fileHash.ts';
 import { MOBILE_STRINGS, MOBILE_STRING_KEYS, mobileString } from '../src/i18n/mobileStrings.ts';
 
 test('SHA-256 : identique à node:crypto, y compris pour une vue au milieu d’un tampon', async () => {
@@ -22,14 +22,19 @@ test('bytesToHex garde les zéros de tête', () => {
   assert.equal(bytesToHex(new Uint8Array([0, 1, 0xab, 0xff])), '0001abff');
 });
 
-test('recherche par empreinte : deux adresses fixes, 64 caractères hexadécimaux seulement', () => {
-  const h = 'A'.repeat(64);
-  assert.equal(hashLookupUrl('virustotal', h), `https://www.virustotal.com/gui/file/${'a'.repeat(64)}`);
-  assert.equal(hashLookupUrl('hybrid-analysis', h), `https://hybrid-analysis.com/sample/${'a'.repeat(64)}`);
-  for (const bad of ['', 'abc', 'g'.repeat(64), 'a'.repeat(63), 'a'.repeat(65), `${'a'.repeat(64)}/../x`, `${'a'.repeat(63)}?`]) {
-    assert.equal(hashLookupUrl('virustotal', bad), null, bad);
+test('comparaison d’empreintes : sur l’appareil, tolère les formats courants', () => {
+  const h = 'ab'.repeat(32);
+  assert.equal(compareSha256('', h), 'empty');
+  assert.equal(compareSha256('   ', h), 'empty');
+  assert.equal(compareSha256(h.toUpperCase(), h), 'match');
+  assert.equal(compareSha256(`  ${h}\n`, h), 'match');
+  assert.equal(compareSha256(`SHA256: ${h}`, h), 'match');
+  assert.equal(compareSha256(`${h}  setup.exe`, h), 'match');
+  assert.equal(compareSha256('cd'.repeat(32), h), 'mismatch');
+  for (const bad of ['abc', 'g'.repeat(64), 'a'.repeat(63), 'a'.repeat(65)]) {
+    assert.equal(compareSha256(bad, h), 'invalid', bad);
+    assert.equal(extractSha256(bad), null, bad);
   }
-  assert.equal(hashLookupUrl('autre', 'a'.repeat(64)), null);
 });
 
 test('textes mobiles : 15 langues, toutes les clés, mêmes variables', () => {

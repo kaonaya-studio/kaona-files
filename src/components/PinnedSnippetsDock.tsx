@@ -44,7 +44,7 @@ export const PinnedSnippetsDock: React.FC<PinnedSnippetsDockProps> = ({
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
       setCopiedId(`${snip.id}_img`);
       setTimeout(() => setCopiedId(null), 1800);
-      onToast?.('🖼️ Image de l’extrait copiée dans le presse-papiers !');
+      onToast?.('Image de l’extrait copiée dans le presse-papiers !');
     } catch {
       onToast?.('Impossible de copier l’image dans ce contexte navigateur.');
     }
@@ -55,7 +55,7 @@ export const PinnedSnippetsDock: React.FC<PinnedSnippetsDockProps> = ({
       await navigator.clipboard.writeText(snip.extractedText.trim());
       setCopiedId(`${snip.id}_txt`);
       setTimeout(() => setCopiedId(null), 1800);
-      onToast?.('📋 Texte de l’extrait copié !');
+      onToast?.('Texte de l’extrait copié !');
       return;
     }
 
@@ -70,7 +70,7 @@ export const PinnedSnippetsDock: React.FC<PinnedSnippetsDockProps> = ({
         await navigator.clipboard.writeText(txt);
         setCopiedId(`${snip.id}_txt`);
         setTimeout(() => setCopiedId(null), 1800);
-        onToast?.('✨ Texte extrait par OCR local et copié !');
+        onToast?.('Texte extrait par OCR local et copié !');
       } else {
         onToast?.('Aucun texte lisible détecté dans cet extrait.');
       }
@@ -199,7 +199,7 @@ export const PinnedSnippetsDock: React.FC<PinnedSnippetsDockProps> = ({
                 <button
                   type="button"
                   onClick={() => downloadSnippetPng(snip)}
-                  className="k-btn py-1 px-2 text-[10.5px]"
+                  className="k-btn k-btn--icon py-1 px-2 text-[10.5px]"
                   title="Enregistrer l'extrait en PNG"
                 >
                   <Download className="h-3 w-3" />

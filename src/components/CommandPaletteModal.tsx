@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ShortcutKeys } from './ShortcutKeys';
 import { Search, CornerDownLeft } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 
@@ -120,9 +121,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             placeholder={t('palette.placeholder')}
             className="flex-1 bg-transparent text-sm text-white placeholder-[var(--k-dim)] focus:outline-none"
           />
-          <kbd className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-mono text-[var(--k-dim)] border border-white/10">
-            Esc
-          </kbd>
+          <ShortcutKeys value="Esc" />
         </div>
 
         {/* Results */}
@@ -140,12 +139,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   key={action.id}
                   type="button"
                   data-palette-idx={idx}
+                  data-k-cmd={action.id}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={() => {
                     onClose();
                     action.onExecute();
                   }}
-                  className={`w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+                  className={`w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-start transition ${
                     isSelected
                       ? 'bg-[rgba(var(--k-accent-rgb),0.15)] border border-[rgba(var(--k-accent-rgb),0.4)]'
                       : 'border border-transparent hover:bg-white/[0.04]'
@@ -180,9 +180,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
                   <div className="flex items-center gap-2 shrink-0">
                     {action.shortcut && (
-                      <kbd className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-mono text-[var(--k-muted)] border border-white/10">
-                        {action.shortcut}
-                      </kbd>
+                      <ShortcutKeys value={action.shortcut} />
                     )}
                     {isSelected && (
                       <CornerDownLeft className="h-3.5 w-3.5 text-[var(--k-accent)]" />

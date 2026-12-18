@@ -923,8 +923,8 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
       onAddAnnotation(newAnn);
       onTranslateStatus?.(
         magicEraserMode === 'remove-colored-ink'
-          ? `🧹 Encre colorée / Tampon effacé (texte noir conservé • fond ${patch.sampledPaperHex})`
-          : `🧹 Zone effacée avec texture caméléon (teinte papier ${patch.sampledPaperHex})`
+          ? `Encre colorée / Tampon effacé (texte noir conservé • fond ${patch.sampledPaperHex})`
+          : `Zone effacée avec texture caméléon (teinte papier ${patch.sampledPaperHex})`
       );
       return;
     }
@@ -967,7 +967,7 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
         targetLang: translateTargetLang,
         translationDisplayMode: translateDisplayMode,
         isTemporary: translateIsTemporary,
-        text: '🌐 Traduction en cours…',
+        text: 'Traduction en cours…',
       };
 
       onAddAnnotation(newAnn);
@@ -982,7 +982,7 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
           sourceLang: res.detectedSourceLang,
         });
         onTranslateStatus?.(
-          `🌐 Paragraphe traduit vers ${translateTargetLang.toUpperCase()} (${
+          `Paragraphe traduit vers ${translateTargetLang.toUpperCase()} (${
             res.engine === 'neural' ? 'IA Neuronale' : 'Dictionnaire local'
           })`
         );
@@ -1357,7 +1357,7 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                   type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(textSelectionMenu.text).catch(() => {});
-                    onTranslateStatus?.('📋 Texte copié dans le presse-papiers (Ctrl+C)');
+                    onTranslateStatus?.('Texte copié dans le presse-papiers (Ctrl+C)');
                     window.getSelection()?.removeAllRanges();
                     setTextSelectionMenu(null);
                   }}
@@ -1528,7 +1528,7 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                       sourceLang: translateSourceLang,
                       targetLang: translateTargetLang,
                       translationDisplayMode: 'bilingual-card',
-                      text: '🌐 Traduction en cours…',
+                      text: 'Traduction en cours…',
                     });
                     translateTextHybrid(m.text, translateSourceLang, translateTargetLang).then((res) => {
                       onUpdateAnnotation(annId, {
@@ -2383,13 +2383,13 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                           className="rounded bg-white/10 px-1.5 py-0.5 text-[11px] text-emerald-200 border border-emerald-400/35 focus:outline-none"
                         >
                           <option value="chameleon-grain" className="bg-zinc-900 text-white">
-                            🦎 Fond & Grain Papier Auto
+                            Fond & Grain Papier Auto
                           </option>
                           <option value="remove-colored-ink" className="bg-zinc-900 text-white">
-                            🎨 Retirer Tampon/Stylo (Garder Texte Noir)
+                            Retirer Tampon/Stylo (Garder Texte Noir)
                           </option>
                           <option value="feather-inpaint" className="bg-zinc-900 text-white">
-                            🪶 Lissage Doux Sans Couture
+                            Lissage Doux Sans Couture
                           </option>
                         </KaonaSelect>
 
@@ -2410,7 +2410,7 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                             const nextLang = e.target.value as TranslationLanguageCode;
                             onUpdateAnnotation(ann.id, {
                               targetLang: nextLang,
-                              text: '🌐 Traduction en cours…',
+                              text: 'Traduction en cours…',
                             });
                             translateTextHybrid(
                               ann.sourceText || ann.text || '',
@@ -2451,8 +2451,8 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                           className="rounded-lg px-2 py-0.5 text-[11px] font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40"
                         >
                           {ann.translationDisplayMode === 'bilingual-card'
-                            ? '💬 Bilingue'
-                            : '📌 Sur Place'}
+                            ? 'Bilingue'
+                            : 'Sur Place'}
                         </button>
 
                         <TypeIcon className="h-3 w-3 text-white/60 ml-0.5" />
@@ -2485,14 +2485,14 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                               : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50'
                           }`}
                         >
-                          {ann.isTemporary ? '⏱️ Lecture seule' : '📌 Gravé PDF'}
+                          {ann.isTemporary ? '⏱️ Lecture seule' : 'Gravé PDF'}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => {
                             navigator.clipboard.writeText(ann.text || '').catch(() => {});
-                            onTranslateStatus?.('📋 Traduction copiée dans le presse-papiers !');
+                            onTranslateStatus?.('Traduction copiée dans le presse-papiers !');
                           }}
                           title="Copier la traduction"
                           className="rounded-lg px-1.5 py-0.5 text-[11px] bg-white/10 text-white hover:bg-white/20"
@@ -2533,19 +2533,19 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                             ⌨️ Zone Texte
                           </option>
                           <option value="multiline" className="bg-zinc-900 text-white">
-                            📝 Paragraphe
+                            Paragraphe
                           </option>
                           <option value="checkbox" className="bg-zinc-900 text-white">
-                            ☑️ Case à cocher
+                            Case à cocher
                           </option>
                           <option value="dropdown" className="bg-zinc-900 text-white">
                             ▾ Liste déroulante
                           </option>
                           <option value="date" className="bg-zinc-900 text-white">
-                            📅 Champ Date
+                            Champ Date
                           </option>
                           <option value="signature" className="bg-zinc-900 text-white">
-                            ✍️ Zone Signature
+                            Zone Signature
                           </option>
                         </KaonaSelect>
 
@@ -2792,16 +2792,16 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                           className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white border border-white/15"
                         >
                           <option value="rgba(255, 255, 255, 0.36)" className="bg-zinc-900 text-white">
-                            ❄️ Verre Clair
+                            Verre Clair
                           </option>
                           <option value="rgba(15, 23, 42, 0.56)" className="bg-zinc-900 text-white">
-                            🌑 Verre Fumé
+                            Verre Fumé
                           </option>
                           <option value="rgba(30, 18, 60, 0.52)" className="bg-zinc-900 text-white">
-                            🔮 Verre Violet
+                            Verre Violet
                           </option>
                           <option value="rgba(254, 243, 199, 0.42)" className="bg-zinc-900 text-white">
-                            ✨ Verre Ambré
+                            Verre Ambré
                           </option>
                         </KaonaSelect>
                       )}
@@ -2836,10 +2836,10 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                           Sans texture
                         </option>
                         <option value="grain" className="bg-zinc-900 text-white">
-                          🎞️ Grain fin
+                          Grain fin
                         </option>
                         <option value="linen" className="bg-zinc-900 text-white">
-                          🧶 Papier lin
+                          Papier lin
                         </option>
                         <option value="dots" className="bg-zinc-900 text-white">
                           ⠿ Pointillés
@@ -3652,7 +3652,7 @@ export const PdfPageEditor: React.FC<PdfPageEditorProps> = ({
                     <div className="w-full h-full flex flex-col justify-end pb-1 px-1 pointer-events-none">
                       <div className="flex items-center gap-1 text-slate-500 border-b border-slate-400/70 pb-0.5">
                         <span className="font-bold text-[11px]" style={{ color: ann.signerColor || '#2563eb' }}>
-                          ✍️ X
+                          X
                         </span>
                         <span className="text-[9.5px] italic truncate">
                           {ann.formFieldPlaceholder || 'Signer ici'}

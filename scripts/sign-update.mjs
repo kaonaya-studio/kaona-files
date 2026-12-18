@@ -11,7 +11,7 @@
 // The signed payload is the one electron/main.cjs verifies (no file name: kaona-api renames
 // installers on publication):
 //   kaona-files-update:v2:version:<x.y.z>:sha256:<hex>   (suite scheme of Frame v2 / Wheel)
-// Private key: the file named by KAONA_UPDATE_SIGNING_KEY, no default.
+// Private key: the file named by KAONA_UPDATE_SIGNING_KEY (the offline suite key), no default.
 // It is never printed. Each signature is checked against the public key embedded in main.cjs.
 import crypto from 'node:crypto';
 import fs from 'node:fs';

@@ -92,7 +92,7 @@ class NameIndex {
   }
 
   /**
-   * Walks the roots breadth first. Errors on a folder (access denied, network share gone) skip it.
+   * Walks the roots breadth first. Errors on a folder (access denied, network drive gone) skip it.
    * opts: { shouldStop(), onProgress(count), concurrency }
    */
   async build(roots, opts = {}) {

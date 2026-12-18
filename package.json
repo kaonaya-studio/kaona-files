@@ -4,18 +4,16 @@
   "version": "2.5.1",
   "license": "FSL-1.1-ALv2",
   "description": "Kaona Files — PDF, eBook (EPUB), Slides & Markdown Studio: Read, OCR, Sign (PAdES), Anti-Usurpation, Split View & Accounting (Windows, macOS, Ubuntu, iOS, Android & Chrome Extension)",
-  "homepage": "https://lucasmoreau.fr",
   "author": {
-    "name": "Lucas Moreau (Kaonaya)",
-    "email": "contact@lucasmoreau.fr"
+    "name": "Lucas Moreau (Kaonaya)"
   },
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite --port 5173",
-    "electron:dev": "concurrently -k \"vite --port 5173\" \"wait-on tcp:5173 && electron .\"",
+    "electron:dev": "node scripts/write-services-config.mjs && concurrently -k \"vite --port 5173\" \"wait-on tcp:5173 && electron .\"",
     "icons": "python scripts/make-icons.py",
     "build": "node scripts/sync-version.mjs && tsc -b && vite build",
-    "build:desktop": "node scripts/sync-version.mjs --desktop && tsc -b && vite build",
+    "build:desktop": "node scripts/sync-version.mjs --desktop && node scripts/write-services-config.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:lan:electron": "node scripts/test-lan-electron.mjs",
@@ -197,7 +195,7 @@
     "linux": {
       "icon": "build/icon.png",
       "artifactName": "Kaona Files_${version}_linux-${arch}.${ext}",
-      "maintainer": "Kaonaya <contact@lucasmoreau.fr>",
+      "maintainer": "Kaonaya",
       "vendor": "Kaonaya",
       "category": "Office",
       "synopsis": "PDF, EPUB, Slides & Markdown Studio",

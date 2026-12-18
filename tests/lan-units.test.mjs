@@ -352,7 +352,7 @@ test('pairing: URI round trip, strict parsing, expiry', () => {
   assert.equal(pairing.parsePairUri(uri.replace('v=1', 'v=2'), now), null);
   assert.equal(pairing.parsePairUri(uri.replace(/s=[^&]+/, 's=AAAA'), now), null, 'short secret');
   // public or malformed addresses are dropped; none left means invalid
-  const pub = pairing.buildPairUri({ id, secret, expiresAt: now + 60000, addresses: [{ host: '8.8.8.8', port: 53 }, { host: '192.168.2.300', port: 1 }] });
+  const pub = pairing.buildPairUri({ id, secret, expiresAt: now + 60000, addresses: [{ host: '8.8.8.8', port: 53 }, { host: '192.0.2.300', port: 1 }] });
   assert.equal(pairing.parsePairUri(pub, now), null);
   assert.equal(pairing.parsePairUri('https://evil.example/?v=1', now), null);
 });

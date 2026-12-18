@@ -8,9 +8,11 @@
 // - every event is sealed (XSalsa20-Poly1305) with a per-session key that only travels inside
 //   the QR code (URL fragment, never sent on the network): a PASSIVE listener on the Wi-Fi learns
 //   nothing and cannot inject anything;
-// - the page and nacl.js arrive over plain HTTP (no browser accepts a pinned TLS certificate on
-//   a private IP), so the page itself is not authenticated; the native app over kaona-lan/1 is
-//   the authenticated route. This module also limits each session:
+// - the page and nacl.js still arrive over plain HTTP, because no browser accepts a pinned TLS
+//   certificate on a private IP. An ACTIVE attacker on the LAN (ARP spoofing, rogue access point)
+//   can serve a modified page that reads the key from the fragment. This residual risk cannot be
+//   fixed inside a browser; only the native app over kaona-lan/1 closes it. What this
+//   module does is shrink the window and the blast radius:
 //   * the session binds to the first device that proves the key, and nothing (page, script,
 //     events) is served to any other address afterwards;
 //   * short lifetimes: 5 min to connect, 15 min idle, 60 min at most, then the session ends;

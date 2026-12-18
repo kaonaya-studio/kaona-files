@@ -5,7 +5,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const libraryFs = require('./library-fs.cjs');
 
 /**
  * A command line argument that is a URL ("kaona-pdf://...", "file:...") is never a path.
@@ -81,29 +80,4 @@ function purgeZipTempDirs(tempRoot) {
   return removed;
 }
 
-/**
- * A path the page may ask to read: under a root of the Library, or a file opened from the
- * command line or by the system ("Open with"). `openedPaths` holds the resolved paths of the
- * latter. Returns the path to read, or null.
- */
-async function resolveReadablePath(requested, rootPaths, openedPaths, platform = process.platform) {
-  if (typeof requested !== 'string' || !requested) return null;
-  const inRoots = await libraryFs.resolveInsideRoots(requested, rootPaths, platform);
-  if (inRoots) return inRoots;
-  if (libraryFs.hasUnsafeSyntax(requested)) return null;
-  const resolved = path.resolve(requested);
-  const norm = (x) => (platform === 'win32' ? x.toLowerCase() : x);
-  for (const opened of openedPaths) {
-    if (norm(opened) === norm(resolved)) return resolved;
-  }
-  return null;
-}
-
-module.exports = {
-  PAIRING_LIMITS,
-  ZIP_TEMP_DIR,
-  createPairingThrottle,
-  isUrlArgument,
-  purgeZipTempDirs,
-  resolveReadablePath,
-};
+module.exports = { PAIRING_LIMITS, ZIP_TEMP_DIR, createPairingThrottle, isUrlArgument, purgeZipTempDirs };

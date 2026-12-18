@@ -185,7 +185,7 @@ export const SearchableOcrModal: React.FC<SearchableOcrModalProps> = ({
             type="button"
             disabled={isRunning}
             onClick={onClose}
-            className="k-btn k-btn--ghost p-1.5"
+            className="k-btn k-btn k-btn--icon--ghost p-1.5"
           >
             <X className="h-4 w-4" />
           </button>

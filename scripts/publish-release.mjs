@@ -10,12 +10,12 @@
 // Address and token: scripts/publish-endpoint.mjs. KAONA_API_ADMIN_URL (or the file named by
 // KAONA_API_ADMIN_URL_FILE) takes every PUT; without it, the public address (KAONA_API_URL).
 // Token: KAONA_UPDATES_TOKEN_FILES (or its _FILE), then the shared names, with a warning (never printed).
-// Files over 95 MB go through SSH instead of HTTP
+// Files over 95 MB are refused by the public address: they go through SSH instead
 // (resolveSshUpload: KAONA_UPLOAD_SSH_HOST and KAONA_UPLOAD_SSH_API, no default), the token going
 // through stdin. KAONA_UPLOAD_VIA=ssh or =direct forces one way.
 // Platforms not sent (the browser extensions, macOS) keep what the manifest already has.
 // Nothing is sent unless every installer carries a valid .sig of this version
-// (scripts/sign-update.mjs --verify): the app refuses unsigned updates.
+// (scripts/sign-update.mjs --verify): from 2.4.5 on, the app refuses unsigned updates.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +24,14 @@ import { fileURLToPath } from 'node:url';
 import { describeTarget, isDryRun, missingTokenMessage, resolvePublishTarget, resolveSshUpload, resolveUpdatesToken, sharedTokenWarning } from './publish-endpoint.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Local settings (ignored by git): KAONA_API_URL and the like.
+for (const name of ['.env', '.env.local']) {
+  try {
+    process.loadEnvFile(path.join(root, name));
+  } catch {
+    /* file absent */
+  }
+}
 const releaseDir = path.join(root, 'release');
 const APP = 'pdf';
 let TARGET;

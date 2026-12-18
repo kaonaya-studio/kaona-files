@@ -5,7 +5,7 @@
 //   - KAONA_API_ADMIN_URL (https origin, no path), otherwise the file named by KAONA_API_ADMIN_URL_FILE:
 //     every PUT (files, .sig, manifest) goes there. Invalid or unreachable: the script stops, with no
 //     fallback to the public address.
-//   - Neither set: public address (KAONA_API_URL / KAONA_API, otherwise PUBLIC_API).
+//   - Neither set: public address (KAONA_API_URL / KAONA_API, required, no default).
 //   - Reads (/check, what an app will see) always use the public address.
 // Token (never printed), in this order: the app's own one (KAONA_UPDATES_TOKEN_<APP>, then the file
 // named by KAONA_UPDATES_TOKEN_<APP>_FILE), then a shared name with a warning (KAONA_UPDATES_TOKEN,
@@ -15,7 +15,6 @@
 
 import fs from "node:fs";
 
-export const PUBLIC_API = "https://kaona-api.lucasmoreau.fr";
 export const ADMIN_API_EXAMPLE = "https://admin.example.net";
 // The token names of this repository (the kaona-api app key stays "pdf").
 export const TOKEN_APP = "files";
@@ -62,7 +61,8 @@ export function parseAdminUrl(raw) {
  *   base: where PUTs go; readBase: the public address, for reads.
  */
 export function resolvePublishTarget(env, { legacyVar = "KAONA_API_URL", readFile = defaultReadFile } = {}) {
-  const readBase = (env[legacyVar] || PUBLIC_API).replace(/\/+$/, "");
+  const readBase = (env[legacyVar] || "").trim().replace(/\/+$/, "");
+  if (!readBase) throw new Error(`${legacyVar} : adresse publique du service absente`);
   const adminFile = fileFrom(env, "KAONA_API_ADMIN_URL_FILE");
   const admin = (env.KAONA_API_ADMIN_URL || "").trim() || (adminFile ? (readFile(adminFile) || "").trim() : "");
   if (!admin) return { base: readBase, via: "public", readBase };

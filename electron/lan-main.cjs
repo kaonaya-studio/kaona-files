@@ -5,9 +5,13 @@
 // folder): the renderer can ask to start things, never to accept a pairing or an offer.
 //
 // Nothing runs at startup: the node is created on the first IPC call,
-// listens only while "Be visible" or a pairing window is open (private addresses, random
-// port), and the mDNS announcement stops by itself after 10 minutes.
+// listens only while "Be visible", a pairing window or a share link is open (private addresses,
+// random port), and the mDNS announcement stops by itself (10 minutes, or the share's end).
+//
+// Share links: the service's link (KAONA_SHARE_URL in services.cjs) plus a fragment that lets a Kaona app on the
+// same network fetch the file directly. Opening a pasted link asks first, before any connection.
 
+const fs = require('fs');
 const path = require('path');
 const { LanNode } = require('./lan/node.cjs');
 const { loadIdentity, PeerStore } = require('./lan/store.cjs');
@@ -16,6 +20,22 @@ const { parseAddress } = require('./lan/pairing.cjs');
 const { displaySafe } = require('./lan/paths.cjs');
 const mdns = require('./lan/mdns.cjs');
 const lanInterfaces = require('./lan/interfaces.cjs');
+const shareLink = require('./lan/share-link.cjs');
+const { createR2Transport } = require('./share/share-client.cjs');
+const { makeShareLink, linkAddresses, fetchFromService } = require('./share/lan-transport.cjs');
+const { loadServices } = require('./services.cjs');
+
+/** The share service's origin (KAONA_SHARE_URL, see services.cjs): https only, or a local test server. */
+function shareOrigin(value = loadServices().shareUrl) {
+  try {
+    const u = new URL(String(value || '').trim());
+    if (u.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(u.hostname)) return '';
+    if (u.username || u.password) return '';
+    return u.origin;
+  } catch {
+    return '';
+  }
+}
 
 const PLATFORM = { win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform] || 'unknown';
 const PLATFORM_LABEL = { windows: 'PC Windows', macos: 'Mac', linux: 'PC Linux', ios: 'iPhone / iPad', android: 'Android', unknown: 'Appareil' };
@@ -36,11 +56,17 @@ function formatBytes(n) {
 const groupCode = (code) => code.replace(/(\d{3})(?=\d)/g, '$1 ');
 
 /**
- * deps: { app, ipcMain, dialog, shell, safeStorage, getMainWindow, isProtected(dir) }
+ * deps: { app, ipcMain, dialog, shell, safeStorage, clipboard?, getMainWindow, isProtected(dir) }
  * Returns { shutdown() } for before-quit.
  */
-function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, isProtected }) {
+function registerLan({ app, ipcMain, dialog, shell, safeStorage, clipboard, getMainWindow, isProtected }) {
   let node = null;
+  let shareAdvertiser = null;
+  let shareAdvertisedTags = '';
+  let shareTimer = null;
+  let r2 = null;
+  let copiedPairUri = null;
+  let pairUri = null; // the link of the open QR pairing window
   let nodePromise = null;
   let advertiser = null;
   let visibleUntil = null;
@@ -101,13 +127,26 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
           hooks: { confirmPairing, consentOffer, isProtected },
         });
         node.on('peers-changed', () => emit({ kind: 'status' }));
-        node.on('pairing-changed', () => emit({ kind: 'status' }));
+        node.on('pairing-changed', () => {
+          emit({ kind: 'status' });
+          // a pairing that ended (done, cancelled or expired) no longer needs the port, nor its
+          // link in the clipboard
+          if (!node.pairingOpen()) {
+            clearCopiedPairUri();
+            maybeStopListening();
+          }
+        });
         node.on('receive-progress', (p) => emit({ kind: 'receive-progress', doneBytes: p.doneBytes, totalBytes: p.totalBytes }));
         node.on('received', (r) => {
           if (r.destDir) receivedDirs.add(r.destDir);
           emit({ kind: 'received', files: r.files ? r.files.length : 0, destDir: r.destDir || null, error: r.error || r.reason || null, accepted: Boolean(r.accepted) });
           maybeStopListening();
         });
+        node.on('shares-changed', () => {
+          refreshShares();
+          emit({ kind: 'status' });
+        });
+        node.on('share-fetched', () => emit({ kind: 'share-fetched' }));
         node.on('error', () => {});
         return node;
       })();
@@ -129,7 +168,7 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
       defaultId: 0,
       cancelId: 0,
       noLink: true,
-      title: 'Kaona Files — Appairer un appareil',
+      title: 'Kaona Files',
       message: `Appairer l’appareil ${req.peerShortId} ?`,
       detail: `${named}\nCode : ${groupCode(req.code)}\n\n${how}\n\nUn appareil appairé pourra vous proposer des fichiers ; chaque envoi vous sera demandé.`,
     });
@@ -147,7 +186,7 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
       defaultId: 0,
       cancelId: 0,
       noLink: true,
-      title: 'Kaona Files — Réception de fichiers',
+      title: 'Kaona Files',
       message: `« ${s.peer.nickname} » veut vous envoyer ${what} (${formatBytes(s.totalBytes)}).`,
       detail: `${s.names.join('\n')}${more}\n\nAppareil : ${s.peer.shortId}\nRien n’est écrit tant que vous n’acceptez pas. Aucun fichier existant ne sera remplacé.`,
     });
@@ -175,7 +214,7 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
   }
 
   function maybeStopListening() {
-    if (!node || visibleUntil || node.pairingOpen() || node.receivingFrom.size) return;
+    if (!node || visibleUntil || node.pairingOpen() || node.receivingFrom.size || node.activeShares().length) return;
     node.stopListening().catch(() => {});
     emit({ kind: 'status' });
   }
@@ -203,6 +242,117 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
     if (visibleTimer.unref) visibleTimer.unref();
   }
 
+  // ---- share links: the sender ---------------------------------------------------------------
+  /** The service transport, its installation token sealed like the identity (memory only without a keystore). */
+  function getR2() {
+    if (r2) return r2;
+    const dir = path.join(app.getPath('userData'), 'kaona-lan');
+    const tokenPath = path.join(dir, 'share-install.json');
+    let memoryToken = null;
+    r2 = createR2Transport({
+      origin: () => shareOrigin(),
+      fetch: (...args) => fetch(...args),
+      fs,
+      statePath: path.join(dir, 'share-uploads.json'),
+      loadToken: async () => {
+        const store = await secretStore();
+        if (!store.available) return memoryToken;
+        try {
+          const raw = JSON.parse(fs.readFileSync(tokenPath, 'utf8'));
+          return await store.unprotect(Buffer.from(String(raw.token), 'base64'));
+        } catch {
+          return null;
+        }
+      },
+      saveToken: async (token) => {
+        const store = await secretStore();
+        if (!store.available) {
+          memoryToken = token;
+          return;
+        }
+        if (!token) {
+          fs.rmSync(tokenPath, { force: true });
+          return;
+        }
+        fs.mkdirSync(dir, { recursive: true });
+        const sealed = Buffer.from(await store.protect(token)).toString('base64');
+        fs.writeFileSync(`${tokenPath}.tmp`, JSON.stringify({ token: sealed }));
+        fs.renameSync(`${tokenPath}.tmp`, tokenPath);
+      },
+      // large files go in parts only with an administrator grant, which Kaona Files does not ask
+      adminGrant: async () => null,
+    });
+    return r2;
+  }
+
+  function stopShareAdvert() {
+    if (shareAdvertiser) shareAdvertiser.stop('share-ended');
+    shareAdvertiser = null;
+    shareAdvertisedTags = '';
+  }
+
+  /** Keeps the port and the mDNS record (one tag per open share) while shares are open. */
+  function refreshShares() {
+    if (!node) return;
+    const shares = node.activeShares();
+    if (!shares.length) {
+      clearInterval(shareTimer);
+      shareTimer = null;
+      stopShareAdvert();
+      maybeStopListening();
+      return;
+    }
+    if (!shareTimer) {
+      // expiry is checked as time passes, not only when someone asks
+      shareTimer = setInterval(() => {
+        refreshShares();
+        emit({ kind: 'status' });
+      }, 30 * 1000);
+      if (shareTimer.unref) shareTimer.unref();
+    }
+    const newest = shares.slice().sort((a, b) => b.expiresAt - a.expiresAt).slice(0, 16);
+    const tags = newest.map((sh) => shareLink.discoveryTag(sh.token));
+    const key = tags.slice().sort().join(',');
+    if (key === shareAdvertisedTags || !node.addresses.length) return;
+    stopShareAdvert();
+    const nets = lanInterfaces.listPrivateLanInterfaces();
+    const ips = [...new Set(node.addresses.map((a) => a.host))].map((ip) => ({ ip, netmask: (nets.find((x) => x.ip === ip) || {}).netmask }));
+    shareAdvertiser = new mdns.Advertiser({ ips, port: node.addresses[0].port, tags, maxMs: Math.max(1000, newest[0].expiresAt - Date.now()) });
+    shareAdvertisedTags = key;
+    shareAdvertiser.start().catch(() => {});
+  }
+
+  // ---- share links: the receiver -------------------------------------------------------------
+  /** Name and size shown, then the folder: { accept, destDir }. */
+  async function confirmLinkFile({ name, size }) {
+    const r = await box({
+      type: 'question',
+      buttons: ['Refuser', 'Choisir le dossier…'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      title: 'Kaona Files',
+      message: `Recevoir « ${displaySafe(name, 120)} » (${formatBytes(size)}) ?`,
+      detail: 'Ce fichier vient d’un lien de partage. Il sera marqué comme venu d’Internet. N’ouvrez que des fichiers de personnes que vous connaissez.',
+    });
+    if (r.response !== 1) return { accept: false };
+    const w = front();
+    const pick = await (w ? dialog.showOpenDialog(w, pickOpts()) : dialog.showOpenDialog(pickOpts()));
+    if (pick.canceled || !pick.filePaths || !pick.filePaths[0]) return { accept: false };
+    if (isProtected(pick.filePaths[0])) return { accept: false };
+    return { accept: true, destDir: pick.filePaths[0] };
+  }
+
+  function clearCopiedPairUri() {
+    if (!copiedPairUri || !clipboard) return;
+    try {
+      if (clipboard.readText() === copiedPairUri) clipboard.clear();
+    } catch {
+      // nothing to clear
+    }
+    copiedPairUri = null;
+  }
+
   async function status() {
     const n = await getNode();
     const info = n.info();
@@ -212,6 +362,8 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
       listening: info.listening.map((a) => `${a.host}:${a.port}`),
       visibleUntil,
       pairing: info.pairing,
+      shareOn: Boolean(shareOrigin()),
+      shares: n.listShares().map((sh) => ({ key: sh.key, name: displaySafe(sh.name, 120), size: sh.size, expiresAt: sh.expiresAt, remaining: sh.remaining, single: sh.single, fetched: sh.fetches.length })),
       peers: n.peers.list().map((p) => ({
         id: p.id,
         nickname: p.nickname,
@@ -244,6 +396,7 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
   handle('kaona:lan-pair-start', async ({ mode }) => {
     const n = await ensureListening();
     const w = n.openPairing(mode === 'code' ? 'code' : 'qr');
+    pairUri = w.uri || null;
     setTimeout(() => {
       if (!n.pairingOpen()) maybeStopListening();
     }, w.expiresAt - Date.now() + 500).unref?.();
@@ -318,6 +471,108 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
     }
   });
 
+  // The pairing link is copied by the main process, which removes it from the clipboard once the
+  // pairing window ends.
+  handle('kaona:lan-pair-copy', async () => {
+    const n = await getNode();
+    const uri = n.pairingOpen() && n.pairingWindow && n.pairingWindow.mode === 'qr' ? pairUri : null;
+    if (!uri || !clipboard) return { ok: false };
+    clipboard.writeText(uri);
+    copiedPairUri = uri;
+    return { ok: true };
+  });
+
+  handle('kaona:lan-share-create', async ({ localOnly, single, withAddress }) => {
+    const origin = shareOrigin();
+    if (!origin) return { ok: false, error: 'share_off' };
+    const w = front();
+    const opts = { title: 'Partager un fichier par lien', properties: ['openFile'], buttonLabel: 'Créer le lien' };
+    const pick = await (w ? dialog.showOpenDialog(w, opts) : dialog.showOpenDialog(opts));
+    if (pick.canceled || !pick.filePaths || !pick.filePaths[0]) return { ok: false, error: 'canceled' };
+    const n = await ensureListening();
+    const res = await makeShareLink(
+      { path: pick.filePaths[0] },
+      {
+        node: n,
+        r2: getR2(),
+        origin,
+        localOnly: localOnly === true,
+        single: single === true,
+        // only when the person asks: for networks where discovery is blocked
+        addresses: withAddress === true ? n.addresses : [],
+        onProgress: ({ sent, total }) => emit({ kind: 'send-progress', doneBytes: sent, totalBytes: total }),
+      }
+    );
+    refreshShares();
+    if (!res.ok) return { ok: false, error: res.error };
+    return { ok: true, url: res.url, localOnly: res.localOnly, expiresIn: res.expiresIn || null, r2Error: res.r2Error || null, directExpiresAt: res.direct.expiresAt };
+  });
+
+  handle('kaona:lan-share-close', async ({ key }) => {
+    const n = await getNode();
+    n.closeShare(String(key || ''));
+    refreshShares();
+    return status();
+  });
+
+  handle('kaona:lan-link-receive', async ({ url }) => {
+    const origin = shareOrigin();
+    if (!origin) return { ok: false, error: 'share_off' };
+    const parsed = shareLink.parseShareLink(String(url || ''), { origin });
+    if (!parsed) return { ok: false, error: 'bad-link' };
+    // the link comes from someone else: nothing is looked up on the network before a yes
+    const ask = await box({
+      type: 'question',
+      buttons: ['Annuler', 'Récupérer'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      title: 'Kaona Files',
+      message: 'Récupérer le fichier de ce lien ?',
+      detail:
+        'Kaona Files cherche d’abord, sur ce réseau local, l’appareil qui a créé le lien. S’il n’y est pas, le fichier est téléchargé depuis le service de partage. Qui a le lien a le fichier : n’ouvrez que des liens de personnes que vous connaissez.',
+    });
+    if (ask.response !== 1) return { ok: false, error: 'canceled' };
+
+    // one question, whichever path asks first: a slow answer is not asked again by the other
+    let pending = null;
+    const confirm = (req) => {
+      if (!pending) pending = confirmLinkFile(req);
+      return pending;
+    };
+    const done = (file) => {
+      receivedDirs.add(path.dirname(file));
+      emit({ kind: 'received', files: 1, destDir: path.dirname(file), error: null, accepted: true });
+      return { ok: true, via: 'lan', destDir: path.dirname(file) };
+    };
+
+    const listen = lanInterfaces.listListenAddresses();
+    const locals = listen.map((t) => ({ ip: t.ip, netmask: t.netmask }));
+    if (locals.length) {
+      const where = await linkAddresses(parsed, { locals, browse: ({ tag }) => mdns.browse({ ips: locals.map((l) => l.ip), ms: 2500, tag }) });
+      if (where.length) {
+        const n = await getNode();
+        try {
+          const got = await n.fetchShare(parsed, where, {
+            locals,
+            confirm,
+            onProgress: (p) => emit({ kind: 'receive-progress', doneBytes: p.doneBytes, totalBytes: p.totalBytes }),
+          });
+          return done(got.file);
+        } catch (err) {
+          const code = err && err.code;
+          // a file that is not the one named, or of a refused type: never fetched again elsewhere
+          if (code === 'link-hash-mismatch' || code === 'type-refused') return { ok: false, error: code };
+          if (pending && (await pending).accept !== true) return { ok: false, error: 'canceled' };
+        }
+      }
+    }
+    const res = await fetchFromService(parsed, { fetch: (...a) => fetch(...a), confirm, isProtected });
+    if (!res.ok) return { ok: false, error: res.error === 'declined' ? 'canceled' : res.error };
+    const out = done(res.file);
+    return { ...out, via: 'r2' };
+  });
+
   handle('kaona:lan-rename', async ({ peerId, nickname }) => {
     const n = await getNode();
     const name = displaySafe(String(nickname || '').trim(), 60);
@@ -335,7 +590,7 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
       defaultId: 0,
       cancelId: 0,
       noLink: true,
-      title: 'Kaona Files — Révoquer un appareil',
+      title: 'Kaona Files',
       message: `Révoquer « ${peer.nickname} » ?`,
       detail: 'Les connexions en cours avec cet appareil sont coupées. Il faudra l’appairer de nouveau pour échanger des fichiers.',
     });
@@ -363,7 +618,7 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
       defaultId: 0,
       cancelId: 0,
       noLink: true,
-      title: 'Kaona Files — Acceptation automatique',
+      title: 'Kaona Files',
       message: `Accepter sans demander les envois de « ${peer.nickname} » ?`,
       detail: `Ils seront enregistrés dans :\n${dir}\n\nAucun fichier existant n’est remplacé. Vous pouvez désactiver ce réglage à tout moment.`,
     });
@@ -381,6 +636,9 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
   return {
     async shutdown() {
       stopVisible('quit');
+      clearInterval(shareTimer);
+      stopShareAdvert();
+      clearCopiedPairUri();
       if (node) await node.close().catch(() => {});
     },
     get busy() {
@@ -389,4 +647,4 @@ function registerLan({ app, ipcMain, dialog, shell, safeStorage, getMainWindow, 
   };
 }
 
-module.exports = { registerLan, formatBytes };
+module.exports = { registerLan, formatBytes, shareOrigin };

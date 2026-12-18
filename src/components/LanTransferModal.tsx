@@ -15,6 +15,8 @@ import {
   ShieldCheck,
   AlertCircle,
   FolderOpen,
+  Share2,
+  Download,
 } from 'lucide-react';
 import type { LanEventPayload, LanPeerInfo, LanStatus } from '../types/pdf';
 import { useI18n } from '../i18n/I18nContext';
@@ -48,6 +50,15 @@ const ERRORS_FR: Record<string, string> = {
   destination: 'Le destinataire n’a pas pu utiliser ce dossier.',
   'no-space': 'Pas assez d’espace libre chez le destinataire.',
   protected: 'Dossier système protégé : choisissez un autre dossier.',
+  share_off: 'Le service de partage n’est pas configuré sur cet appareil.',
+  'bad-link': 'Ce n’est pas un lien de partage Kaona valide.',
+  type_refused: 'Ce type de fichier ne peut pas être partagé (programme, script, page web…).',
+  'type-refused': 'Ce type de fichier ne peut pas être reçu (programme, script, page web…). Rien n’a été gardé.',
+  'link-hash-mismatch': 'Le fichier reçu n’est pas celui du lien. Rien n’a été gardé.',
+  link_hash_mismatch: 'Le fichier reçu n’est pas celui du lien. Rien n’a été gardé.',
+  not_found: 'Fichier introuvable : l’appareil n’est pas sur ce réseau et le lien n’a pas (ou plus) de copie sur Internet.',
+  quota: 'Le service de partage a atteint sa limite du jour. Réessayez plus tard, ou partagez en réseau local seulement.',
+  unavailable: 'Le service de partage ne répond pas.',
 };
 const ERRORS_EN: Record<string, string> = {
   'no-lan': 'No local Wi-Fi or Ethernet network found.',
@@ -64,6 +75,15 @@ const ERRORS_EN: Record<string, string> = {
   destination: 'The recipient could not use that folder.',
   'no-space': 'Not enough free space on the recipient.',
   protected: 'Protected system folder: pick another one.',
+  share_off: 'The share service is not set up on this device.',
+  'bad-link': 'This is not a valid Kaona share link.',
+  type_refused: 'This type of file cannot be shared (program, script, web page…).',
+  'type-refused': 'This type of file cannot be received (program, script, web page…). Nothing was kept.',
+  'link-hash-mismatch': 'The file received is not the one of the link. Nothing was kept.',
+  link_hash_mismatch: 'The file received is not the one of the link. Nothing was kept.',
+  not_found: 'File not found: the device is not on this network and the link has no (or no longer an) Internet copy.',
+  quota: 'The share service reached its limit for today. Try later, or share on the local network only.',
+  unavailable: 'The share service does not answer.',
 };
 
 function formatBytes(n: number) {
@@ -94,6 +114,12 @@ export const LanTransferModal: React.FC<LanTransferModalProps> = ({ isOpen, onCl
   const [copied, setCopied] = useState(false);
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [localOnly, setLocalOnly] = useState(false);
+  const [single, setSingle] = useState(false);
+  const [withAddress, setWithAddress] = useState(false);
+  const [madeLink, setMadeLink] = useState<{ url: string; localOnly: boolean; r2Error?: string | null } | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [receiveUrl, setReceiveUrl] = useState('');
 
   const errorText = useCallback(
     (code?: string | null) => {
@@ -218,10 +244,39 @@ export const LanTransferModal: React.FC<LanTransferModalProps> = ({ isOpen, onCl
         });
     });
 
+  const createLink = () =>
+    run(async () => {
+      if (!api) return;
+      setMadeLink(null);
+      const r = await api.createShareLink({ localOnly, single, withAddress });
+      setProgress(null);
+      if (!r.ok || !r.url) {
+        if (r.error !== 'canceled') setMessage({ tone: 'error', text: errorText(r.error) });
+      } else setMadeLink({ url: r.url, localOnly: Boolean(r.localOnly), r2Error: r.r2Error });
+      await refresh();
+    });
+
+  const receiveFromLink = () =>
+    run(async () => {
+      if (!api) return;
+      const r = await api.receiveLink(receiveUrl.trim());
+      setProgress(null);
+      if (r.ok) {
+        setReceiveUrl('');
+        setMessage({
+          tone: 'ok',
+          text: r.via === 'lan' ? (isFr ? 'Fichier reçu en direct, sur ce réseau.' : 'File received directly, on this network.') : isFr ? 'Fichier téléchargé depuis le service de partage.' : 'File downloaded from the share service.',
+          openDir: r.destDir,
+        });
+      } else if (r.error !== 'canceled') setMessage({ tone: 'error', text: errorText(r.error) });
+    });
+
   const peers = status?.peers || [];
+  const shares = status?.shares || [];
   const visibleLeft = status?.visibleUntil ? Math.max(0, Math.round((status.visibleUntil - now) / 1000)) : 0;
   const pairLeft = pairPanel ? Math.max(0, Math.round((pairPanel.expiresAt - now) / 1000)) : 0;
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const timeLeft = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : mmss(s));
 
   return (
     <div className="fixed inset-0 z-[125] flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-fade-in" onClick={onClose}>
@@ -236,15 +291,15 @@ export const LanTransferModal: React.FC<LanTransferModalProps> = ({ isOpen, onCl
               <Send className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold tracking-tight">{isFr ? 'Envoi LAN entre appareils appairés' : 'LAN send between paired devices'}</h2>
+              <h2 className="text-sm font-semibold tracking-tight">{isFr ? 'Envoi entre appareils' : 'Send between devices'}</h2>
               <p className="text-[11px]" style={{ color: 'var(--k-fg-muted)' }}>
                 {isFr
-                  ? 'Chiffré (TLS 1.3), chaque appareil vérifié par sa clé, rien ne passe par Internet. Chaque réception vous est demandée.'
-                  : 'Encrypted (TLS 1.3), each device checked by its key, nothing goes through the Internet. Every incoming transfer asks you first.'}
+                  ? 'Entre appareils appairés : chiffré (TLS 1.3), chaque appareil vérifié par sa clé, rien ne passe par Internet, chaque réception vous est demandée. Un lien de partage, lui, passe aussi par le service de partage, sauf en « réseau local seulement ».'
+                  : 'Between paired devices: encrypted (TLS 1.3), each device checked by its key, nothing goes through the Internet, every incoming transfer asks you first. A share link also goes through the share service, unless “local network only”.'}
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="k-btn-ghost w-8 h-8 rounded-lg flex items-center justify-center">
+          <button type="button" onClick={onClose} className="k-btn k-btn--icon-ghost w-8 h-8 rounded-lg flex items-center justify-center">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -301,6 +356,110 @@ export const LanTransferModal: React.FC<LanTransferModalProps> = ({ isOpen, onCl
               )}
             </section>
 
+            {/* share links */}
+            {status?.shareOn && (
+              <section className="rounded-xl p-3 border space-y-2.5" style={{ background: 'var(--k-surface)', borderColor: 'var(--k-border)' }}>
+                <div className="text-xs font-medium flex items-center gap-1.5">
+                  <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--k-accent)' }} />
+                  {isFr ? 'Partager par lien' : 'Share by link'}
+                </div>
+                <p className="text-[11px]" style={{ color: 'var(--k-fg-muted)' }}>
+                  {isFr
+                    ? 'Le lien marche partout. Une appli Kaona sur le même réseau récupère le fichier en direct, sinon il vient du service de partage. Qui a le lien a le fichier, y compris dans l’historique d’une messagerie. Tant que le partage est ouvert, cet appareil répond sur le réseau local.'
+                    : 'The link works anywhere. A Kaona app on the same network fetches the file directly, otherwise it comes from the share service. Whoever has the link has the file, messaging history included. While the share is open, this device answers on the local network.'}
+                </p>
+                <div className="flex gap-3 flex-wrap items-center text-[11px]">
+                  <label className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={localOnly || single} disabled={single} onChange={(e) => setLocalOnly(e.target.checked)} />
+                    {isFr ? 'Réseau local seulement (rien sur Internet)' : 'Local network only (nothing on the Internet)'}
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={single} onChange={(e) => setSingle(e.target.checked)} />
+                    {isFr ? 'Usage unique' : 'Single use'}
+                  </label>
+                  <label className="flex items-center gap-1.5" title={isFr ? 'Si la découverte est bloquée sur ce réseau. L’adresse locale de cet appareil sera lisible dans le lien.' : 'If discovery is blocked on this network. This device’s local address will be readable in the link.'}>
+                    <input type="checkbox" checked={withAddress} onChange={(e) => setWithAddress(e.target.checked)} />
+                    {isFr ? 'Mettre l’adresse de cet appareil dans le lien' : 'Put this device’s address in the link'}
+                  </label>
+                  <button type="button" disabled={busy} onClick={createLink} className="k-btn py-1.5 px-2.5 rounded-lg text-[11px] flex items-center gap-1.5">
+                    <Link2 className="w-3.5 h-3.5" />
+                    {isFr ? 'Créer un lien…' : 'Create a link…'}
+                  </button>
+                </div>
+                {madeLink && (
+                  <div className="space-y-1">
+                    <div className="flex gap-1.5">
+                      <input readOnly value={madeLink.url} className="k-input flex-1 rounded-lg px-2 py-1.5 text-[11px] font-mono" spellCheck={false} />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(madeLink.url).catch(() => {});
+                          setLinkCopied(true);
+                          setTimeout(() => setLinkCopied(false), 1500);
+                        }}
+                        className="k-btn py-1 px-2 rounded-lg text-[11px] flex items-center gap-1"
+                      >
+                        {linkCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        {isFr ? 'Copier' : 'Copy'}
+                      </button>
+                    </div>
+                    {madeLink.localOnly && (
+                      <div className="text-[11px]" style={{ color: 'var(--k-fg-muted)' }}>
+                        {madeLink.r2Error === 'too_large'
+                          ? isFr
+                            ? 'Trop gros pour le service de partage : ce lien ne marche que sur ce réseau, tant que cette appli reste ouverte.'
+                            : 'Too large for the share service: this link only works on this network, while this app stays open.'
+                          : madeLink.r2Error
+                          ? isFr
+                            ? 'Le service de partage n’a pas pris le fichier : ce lien ne marche que sur ce réseau, tant que cette appli reste ouverte.'
+                            : 'The share service did not take the file: this link only works on this network, while this app stays open.'
+                          : isFr
+                          ? 'Ce lien ne marche que sur ce réseau, tant que cette appli reste ouverte.'
+                          : 'This link only works on this network, while this app stays open.'}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {shares.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-[11px]" style={{ color: 'var(--k-fg-muted)' }}>
+                      {isFr ? 'Mes partages en direct' : 'My direct shares'}
+                    </div>
+                    {shares.map((sh) => (
+                      <div key={sh.key} className="rounded-lg border px-2 py-1 flex items-center gap-2 text-[11px]" style={{ borderColor: 'var(--k-border)' }}>
+                        <span className="flex-1 truncate">{sh.name}</span>
+                        <span style={{ color: 'var(--k-fg-subtle)' }}>
+                          {formatBytes(sh.size)} · {isFr ? `${sh.fetched} récupération(s)` : `${sh.fetched} fetch(es)`} · {timeLeft(Math.max(0, Math.round((sh.expiresAt - now) / 1000)))}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => run(async () => { await api.closeShare(sh.key); await refresh(); })}
+                          className="k-btn k-btn--icon-ghost p-1 rounded-lg"
+                          title={isFr ? 'Arrêter ce partage en direct' : 'Stop this direct share'}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-1.5">
+                  <input
+                    value={receiveUrl}
+                    onChange={(e) => setReceiveUrl(e.target.value)}
+                    placeholder={isFr ? 'J’ai un lien de partage (https://…)' : 'I have a share link (https://…)'}
+                    className="k-input flex-1 rounded-lg px-2 py-1.5 text-[11px]"
+                    spellCheck={false}
+                  />
+                  <button type="button" disabled={busy || !receiveUrl.trim()} onClick={receiveFromLink} className="k-btn py-1.5 px-2.5 rounded-lg text-[11px] flex items-center gap-1">
+                    <Download className="w-3 h-3" />
+                    {isFr ? 'Récupérer' : 'Fetch'}
+                  </button>
+                </div>
+              </section>
+            )}
+
             {/* pairing */}
             <section className="rounded-xl p-3 border space-y-2.5" style={{ background: 'var(--k-surface)', borderColor: 'var(--k-border)' }}>
               <div className="text-xs font-medium">{isFr ? 'Appairer un appareil (une seule fois)' : 'Pair a device (once)'}</div>
@@ -329,13 +488,13 @@ export const LanTransferModal: React.FC<LanTransferModalProps> = ({ isOpen, onCl
                         <p>
                           {isFr ? 'Valable une seule fois, ' : 'Single use, '}
                           {mmss(pairLeft)}
-                          {isFr ? ' restantes. Ne le partagez pas.' : ' left. Do not share it.'}
+                          {isFr ? ' restantes. Ne le partagez pas : il est retiré du presse-papiers à la fin.' : ' left. Do not share it: it is removed from the clipboard at the end.'}
                         </p>
                         <div className="flex gap-1.5">
                           <button
                             type="button"
                             onClick={() => {
-                              navigator.clipboard.writeText(pairPanel.uri).catch(() => {});
+                              api.copyPairLink().catch(() => {});
                               setCopied(true);
                               setTimeout(() => setCopied(false), 1500);
                             }}
@@ -465,14 +624,14 @@ export const LanTransferModal: React.FC<LanTransferModalProps> = ({ isOpen, onCl
                     >
                       {p.autoAccept.enabled ? (isFr ? 'Auto : oui' : 'Auto: on') : isFr ? 'Auto : non' : 'Auto: off'}
                     </button>
-                    <button type="button" onClick={() => setRenaming({ id: p.id, value: p.nickname })} className="k-btn-ghost p-1 rounded-lg" title={isFr ? 'Renommer' : 'Rename'}>
+                    <button type="button" onClick={() => setRenaming({ id: p.id, value: p.nickname })} className="k-btn k-btn--icon-ghost p-1 rounded-lg" title={isFr ? 'Renommer' : 'Rename'}>
                       <Pencil className="w-3 h-3" />
                     </button>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => run(async () => { await api.revoke(p.id); await refresh(); })}
-                      className="k-btn-ghost p-1 rounded-lg"
+                      className="k-btn k-btn--icon-ghost p-1 rounded-lg"
                       title={isFr ? 'Révoquer' : 'Revoke'}
                     >
                       <Trash2 className="w-3 h-3" />

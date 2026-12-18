@@ -347,10 +347,20 @@ function markReceived(file) {
       fs.writeFileSync(`${file}:Zone.Identifier`, '[ZoneTransfer]\r\nZoneId=3\r\n');
     } else if (process.platform === 'darwin') {
       const stamp = Math.floor(Date.now() / 1000).toString(16);
-      execFile('/usr/bin/xattr', ['-w', 'com.apple.quarantine', `0081;${stamp};Kaona Files;`, file], () => {});
+      execFile('/usr/bin/xattr', ['-w', 'com.apple.quarantine', `0081;${stamp};Kaona;`, file], () => {});
     }
   } catch {
     // the file is still fine without the mark
+  }
+}
+
+/** Removes a temporary name left after a hard link, retrying a few times when it is held. */
+function removeTemp(tmp, tries = 5) {
+  try {
+    fs.unlinkSync(tmp);
+  } catch (err) {
+    if (err.code === 'ENOENT' || tries <= 1) return;
+    setTimeout(() => removeTemp(tmp, tries - 1), 200).unref();
   }
 }
 
@@ -363,10 +373,10 @@ function markReceived(file) {
 function placeNoOverwrite(tmp, dir, name) {
   for (let n = 1; n <= LIMITS.maxNameAttempts; n += 1) {
     const candidate = path.join(dir, numberedName(name, n));
+    let linked = false;
     try {
       fs.linkSync(tmp, candidate);
-      fs.unlinkSync(tmp);
-      return candidate;
+      linked = true;
     } catch (err) {
       if (err.code === 'EEXIST') continue;
       if (!['EPERM', 'ENOTSUP', 'EXDEV', 'EINVAL', 'ENOSYS', 'EOPNOTSUPP'].includes(err.code)) throw err;
@@ -379,6 +389,11 @@ function placeNoOverwrite(tmp, dir, name) {
       }
       if (exists) continue;
       fs.renameSync(tmp, candidate);
+      return candidate;
+    }
+    if (linked) {
+      // the file is in place: removing the temporary name is best effort, retried if it is busy
+      removeTemp(tmp);
       return candidate;
     }
   }
@@ -423,7 +438,10 @@ function mapTopLevel(realRoot, entries) {
  *   peer: { id, nickname, shortId },
  *   consent(summary) => Promise<{ accept, destDir }>  (the person decides; refuse by default)
  *   isProtected(dir) => boolean, freeBytes?(dir) => number, mark?(file) => void,
- *   onProgress?(p), onFile?(path), consentMs?
+ *   onProgress?(p), onFile?(path), consentMs?,
+ *   expectSha256?: Buffer   (a share link: one plain, visible file at the top, with this hash,
+ *                           else nothing is kept)
+ *   vet?(tmpPath, name) => Promise<reason|null>   (a refused type is deleted before it is placed)
  * }
  * Resolves { accepted, files:[final paths], reason? }.
  */
@@ -443,6 +461,10 @@ async function receiveOffer(conn, opts) {
     conn.end();
     return { accepted: false, reason, files: [] };
   };
+  // a share link names one file: anything else is not what the person asked for
+  if (opts.expectSha256 && (offer.files !== 1 || offer.dirs !== 0 || offer.entries[0].rel.includes('/') || offer.entries[0].rel.startsWith('.'))) {
+    return reject('invalid-offer');
+  }
 
   // Explicit decision, refused when nobody answers in time
   conn.setIdle(consentMs + 15 * 1000);
@@ -551,6 +573,18 @@ async function receiveOffer(conn, opts) {
       }
       await fh.close();
       current = null;
+      // a share link: the file must be the one the link names, and of a type that may travel
+      let refused = null;
+      if (opts.expectSha256 && !(Buffer.isBuffer(opts.expectSha256) && opts.expectSha256.length === 32 && crypto.timingSafeEqual(digest, opts.expectSha256))) {
+        refused = new LanError('link-hash-mismatch', e.rel);
+      } else if (opts.vet) {
+        const why = await opts.vet(tmp, name).catch(() => 'unreadable');
+        if (why) refused = new LanError('type-refused', String(why).slice(0, 32));
+      }
+      if (refused) {
+        await fs.promises.unlink(tmp).catch(() => {});
+        throw refused;
+      }
       // the folder may have been swapped for a link while we wrote
       if (!isInside(realRoot, fs.realpathSync.native(parent))) {
         await fs.promises.unlink(tmp).catch(() => {});

@@ -170,17 +170,12 @@ export const PhotoLocationSheet: React.FC<PhotoLocationSheetProps> = ({ onClose,
                 { id: 'all', title: m('locModeAll'), sub: m('locModeAllSub') },
               ] as const
             ).map((opt) => (
-              <button
+              <button className="k-btn k-opt w-full" aria-pressed={mode === opt.id}
                 key={opt.id}
                 type="button"
                 role="radio"
                 aria-checked={mode === opt.id}
                 onClick={() => setMode(opt.id)}
-                className={`rounded-xl px-2.5 py-2 text-left border transition ${
-                  mode === opt.id
-                    ? 'bg-[rgba(var(--k-accent-rgb),0.16)] border-[var(--k-accent)]/55 text-white'
-                    : 'bg-white/[0.03] border-white/10 text-[var(--k-muted)]'
-                }`}
               >
                 <div className="text-[12px] font-semibold">{opt.title}</div>
                 <div className="text-[10.5px] opacity-75 leading-snug">{opt.sub}</div>

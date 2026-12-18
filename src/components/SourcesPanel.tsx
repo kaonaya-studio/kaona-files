@@ -176,7 +176,7 @@ export const SourcesPanel: React.FC<SourcesPanelProps> = ({ onOpenFile, showToas
                   type="button"
                   onClick={() => setExplorer({ source: s, path: '' })}
                   data-kaona-son="click"
-                  className="flex-1 min-w-0 flex items-center gap-3 py-2.5 text-left active:bg-white/[0.04] rounded-lg"
+                  className="flex-1 min-w-0 flex items-center gap-3 py-2.5 text-start active:bg-white/[0.04] rounded-lg"
                 >
                   <div className="h-9 w-9 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 text-[var(--k-accent)]">
                     <Icon className="h-4 w-4" />
@@ -187,7 +187,7 @@ export const SourcesPanel: React.FC<SourcesPanelProps> = ({ onOpenFile, showToas
                       <div className="text-[11px] text-amber-200/90">{t('sources.unavailable')}</div>
                     )}
                   </div>
-                  <ChevronRight className="h-4 w-4 text-[var(--k-dim)] shrink-0" />
+                  <ChevronRight className="rtl-flip h-4 w-4 text-[var(--k-dim)] shrink-0" />
                 </button>
                 {s.info.kind !== 'local' && (
                   <button
@@ -407,7 +407,7 @@ const SourceExplorer: React.FC<SourceExplorerProps> = ({
           aria-label={t('sources.back')}
           className="h-9 w-9 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-white/85 active:bg-white/12 shrink-0"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="rtl-flip h-4 w-4" />
         </button>
         <div className="min-w-0 flex-1">
           <div className="text-[16px] font-bold tracking-[-0.02em] text-white truncate">
@@ -448,7 +448,7 @@ const SourceExplorer: React.FC<SourceExplorerProps> = ({
         </button>
         {crumbs.map((c, i) => (
           <React.Fragment key={`${i}-${c}`}>
-            <ChevronRight className="h-3 w-3 shrink-0" />
+            <ChevronRight className="rtl-flip h-3 w-3 shrink-0" />
             <button
               type="button"
               onClick={() => setPath(crumbs.slice(0, i + 1).join('/'))}
@@ -507,7 +507,7 @@ const SourceExplorer: React.FC<SourceExplorerProps> = ({
                   onClick={() => openEntry(entry)}
                   disabled={Boolean(opening)}
                   data-kaona-son="click"
-                  className={`flex-1 min-w-0 flex items-center gap-3 px-2.5 py-2.5 text-left active:bg-white/[0.05] ${
+                  className={`flex-1 min-w-0 flex items-center gap-3 px-2.5 py-2.5 text-start active:bg-white/[0.05] ${
                     openable ? '' : 'opacity-50'
                   }`}
                 >
@@ -538,7 +538,7 @@ const SourceExplorer: React.FC<SourceExplorerProps> = ({
                       )}
                     </div>
                   </div>
-                  {entry.isDirectory && <ChevronRight className="h-4 w-4 text-[var(--k-dim)] shrink-0" />}
+                  {entry.isDirectory && <ChevronRight className="rtl-flip h-4 w-4 text-[var(--k-dim)] shrink-0" />}
                 </button>
                 {onHashFile && !entry.isDirectory && (
                   <button

@@ -107,7 +107,7 @@ export const MobileToolsView: React.FC<MobileToolsViewProps> = (p) => {
                 type="button"
                 onClick={onClick}
                 data-kaona-son="click"
-                className="k-glass-card min-w-0 p-3 text-left flex flex-col gap-1.5 active:bg-white/[0.07]"
+                className="k-glass-card min-w-0 p-3 text-start flex flex-col gap-1.5 active:bg-white/[0.07]"
               >
                 <span className="h-8 w-8 rounded-lg bg-[rgba(var(--k-accent-rgb),0.13)] border border-[rgba(var(--k-accent-rgb),0.3)] flex items-center justify-center text-[var(--k-accent)]">
                   <Icon className="h-4 w-4" />

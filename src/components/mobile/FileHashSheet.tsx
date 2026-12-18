@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, ExternalLink, Fingerprint, Loader2, X } from 'lucide-react';
+import { Copy, Fingerprint, Loader2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { mobileString, type MobileStringKey } from '../../i18n/mobileStrings';
-import { hashLookupUrl, MAX_HASH_BYTES, sha256Hex } from '../../utils/fileHash';
+import { MAX_HASH_BYTES, sha256Hex } from '../../utils/fileHash';
+import { HashCompare } from '../HashCompare';
 import { formatBytes } from '../../utils/pdfEngine';
 
 interface FileHashSheetProps {
@@ -14,8 +15,8 @@ interface FileHashSheetProps {
 }
 
 /**
- * SHA-256 of a file, on the device, with the two lookup pages of the desktop version.
- * The file never leaves the phone: only the fingerprint goes into the page address.
+ * SHA-256 of a file, on the device, compared with an expected value the user pastes.
+ * The file and its fingerprint never leave the phone.
  */
 export const FileHashSheet: React.FC<FileHashSheetProps> = ({ onClose, showToast, initial }) => {
   const { language } = useI18n();
@@ -64,9 +65,6 @@ export const FileHashSheet: React.FC<FileHashSheetProps> = ({ onClose, showToast
       // Clipboard refused: the fingerprint stays selectable on screen
     }
   };
-
-  const vt = hash ? hashLookupUrl('virustotal', hash) : null;
-  const ha = hash ? hashLookupUrl('hybrid-analysis', hash) : null;
 
   return createPortal(
     <div
@@ -143,20 +141,7 @@ export const FileHashSheet: React.FC<FileHashSheetProps> = ({ onClose, showToast
                     <Copy className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <div className="grid grid-cols-1 gap-1.5 pt-1">
-                  {vt && (
-                    <a href={vt} target="_blank" rel="noopener noreferrer" className="k-btn py-2 justify-center text-xs gap-1.5">
-                      <ExternalLink className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-                      <span>{m('hashOpenVt')}</span>
-                    </a>
-                  )}
-                  {ha && (
-                    <a href={ha} target="_blank" rel="noopener noreferrer" className="k-btn py-2 justify-center text-xs gap-1.5">
-                      <ExternalLink className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-                      <span>{m('hashOpenHa')}</span>
-                    </a>
-                  )}
-                </div>
+                <HashCompare actual={hash} />
                 <p className="text-[11px] text-[var(--k-dim)] leading-snug">{m('hashNote')}</p>
               </>
             ) : (

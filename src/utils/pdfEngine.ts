@@ -185,6 +185,9 @@ export async function renderPageToCanvas(
   canvas.style.height = `${Math.floor(cssViewport.height)}px`;
 
   const ctx = canvas.getContext('2d')!;
+  // Le texte d'une page PDF se place glyphe par glyphe : le canevas ne doit pas hériter du `rtl` de <html>.
+  canvas.dir = 'ltr';
+  ctx.direction = 'ltr';
   ctx.save();
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);

@@ -45,6 +45,16 @@ jobs:
           cp -R ios/build/Build/Products/Release-iphoneos/App.app release/Payload/
           cd release && zip -qry Kaona-PDF-iOS-AltStore.ipa Payload && rm -rf Payload
 
+      # dist/ still holds the mobile build of `npm run mobile:sync` (Capacitor needs 'unsafe-inline'):
+      # the desktop app is packed from its own production build, as `npm run dist:mac` does.
+      - name: Build web app for desktop (production)
+        run: |
+          npm run build:desktop
+          csp=$(grep -o "script-src [^;]*" dist/index.html) || { echo "dist/index.html : directive script-src introuvable" >&2; exit 1; }
+          case "$csp" in
+            *unsafe-inline*) echo "dist/index.html : CSP de la build mobile ($csp), pas celle du bureau" >&2; exit 1 ;;
+          esac
+
       - name: Build macOS Desktop (.dmg & .zip arm64 + x64)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

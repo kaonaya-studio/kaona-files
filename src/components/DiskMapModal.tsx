@@ -144,7 +144,7 @@ export const DiskMapModal: React.FC<DiskMapModalProps> = ({ dirPath, onClose, on
                 {K('rescan')}
               </button>
             )}
-            <button type="button" onClick={onClose} disabled={busy} className="k-btn k-btn--ghost p-1.5" aria-label={K('close')} title={K('close')}>
+            <button type="button" onClick={onClose} disabled={busy} className="k-btn k-btn k-btn--icon--ghost p-1.5" aria-label={K('close')} title={K('close')}>
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -171,10 +171,11 @@ export const DiskMapModal: React.FC<DiskMapModalProps> = ({ dirPath, onClose, on
                   </React.Fragment>
                 ))}
               </div>
-              <div role="tablist" className="flex items-center gap-1 shrink-0">
+              <div role="radiogroup" className="k-seg k-seg--sm shrink-0">
+                <span className="k-seg__th" />
                 {(['folders', 'largest'] as const).map((t) => (
-                  <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-lg px-2.5 py-1 border ${tab === t ? 'border-[var(--k-accent)]/40 text-white bg-white/[0.06]' : 'border-white/10 text-white/60 hover:text-white'}`}>
-                    {K(t === 'folders' ? 'folders' : 'largest')}
+                  <button key={t} type="button" role="radio" aria-checked={tab === t} onClick={() => setTab(t)}>
+                    <span className="k-lab">{K(t === 'folders' ? 'folders' : 'largest')}</span>
                   </button>
                 ))}
               </div>
@@ -215,7 +216,7 @@ export const DiskMapModal: React.FC<DiskMapModalProps> = ({ dirPath, onClose, on
                         type="button"
                         onClick={() => open(c)}
                         title={`${label(c)} · ${formatBytes(c.size)}`}
-                        className={`absolute flex items-start justify-start rounded-md border border-[#0d1018] text-left overflow-hidden ${c.dir ? 'bg-[rgba(var(--k-accent-rgb),0.32)] hover:bg-[rgba(var(--k-accent-rgb),0.5)]' : c.small ? 'bg-white/[0.06]' : 'bg-white/[0.14] hover:bg-white/[0.2]'}`}
+                        className={`absolute flex items-start justify-start rounded-md border border-[#0d1018] text-start overflow-hidden ${c.dir ? 'bg-[rgba(var(--k-accent-rgb),0.32)] hover:bg-[rgba(var(--k-accent-rgb),0.5)]' : c.small ? 'bg-white/[0.06]' : 'bg-white/[0.14] hover:bg-white/[0.2]'}`}
                         style={{ left: r.x, top: r.y, width: Math.max(0, r.w - 2), height: Math.max(0, r.h - 2) }}
                       >
                         {big && (
@@ -256,7 +257,7 @@ export const DiskMapModal: React.FC<DiskMapModalProps> = ({ dirPath, onClose, on
                       <span className="tabular-nums text-white/75 w-[80px] text-right">{formatBytes(f.size)}</span>
                       <button
                         type="button"
-                        className="k-btn k-btn--ghost p-1"
+                        className="k-btn k-btn k-btn--icon--ghost p-1"
                         onClick={(e) => {
                           e.preventDefault();
                           api.reveal(f.path);

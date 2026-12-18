@@ -49,7 +49,7 @@ export const KaonaAccountSection: React.FC = () => {
         if (!alive) return;
         setState(s);
         // Opening the account settings is the person's own action: the account's details
-        // (admin flag) may be asked now, even in the first minutes after launch.
+        // (admin flag) are asked now, without waiting for the automatic refresh.
         if (s.signedIn) api.refresh().then((r) => alive && setState(r)).catch(() => {});
       })
       .catch(() => {});
@@ -193,7 +193,7 @@ export const KaonaAccountSection: React.FC = () => {
 };
 
 /** Start minimized, keep in the background, hide from the Dock / taskbar when minimized. */
-export const BackgroundSection: React.FC = () => {
+export const BackgroundSection: React.FC<{ launchRow?: React.ReactNode }> = ({ launchRow }) => {
   const { language } = useI18n();
   const A = useCallback((key: AccountStringKey) => accountString(language, key), [language]);
   const desktop = window.kaonaDesktop;
@@ -246,6 +246,7 @@ export const BackgroundSection: React.FC = () => {
     <div className="border-t border-white/10 pt-5 space-y-3">
       <label className={sectionLabel}>{A('bgTitle')}</label>
       <div className="k-glass-card p-4 space-y-2.5">
+        {launchRow}
         {rows.map((row) => (
           <label key={row.key} className="flex items-start gap-2.5 text-xs text-white/90 cursor-pointer">
             <KaonaToggle

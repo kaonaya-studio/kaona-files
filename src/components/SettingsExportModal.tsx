@@ -50,7 +50,7 @@ import {
   type UpdateCheckResult,
   type WatermarkConfig,
 } from '../types/pdf';
-import { resolveAppearanceTokens } from '../utils/appearanceEngine';
+import { KAONA_THEME_PALETTES, resolveAppearanceTokens } from '../utils/appearanceEngine';
 import {
   compileImagesExport,
   exportWorkspaceToPdfBytes,
@@ -73,7 +73,9 @@ import {
 } from '../utils/kaonaKit';
 import { KaonaSelect } from './KaonaSelect';
 import { BackgroundSection, KaonaAccountSection } from './KaonaAccountSettings';
+import { ShortcutsSettingsSection } from './ShortcutsSettingsSection';
 import { releaseNoteBullets } from '../utils/releaseNotes';
+import { apiHost } from '../config/services';
 
 interface SettingsExportModalProps {
   isOpen: boolean;
@@ -380,10 +382,10 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                     onOpenBugReport();
                   }}
                   title={t('app.reportBug')}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[11.5px] font-medium text-[var(--k-muted)] hover:text-white transition cursor-pointer"
+                  className="k-liquid k-liquid--sm"
                 >
-                  <Bug className="h-3.5 w-3.5 opacity-85 shrink-0" />
-                  <span className="hidden sm:inline">{t('app.reportBug')}</span>
+                  <Bug aria-hidden="true" />
+                  <span className="k-lab hidden sm:block">{t('app.reportBug')}</span>
                 </button>
               )}
 
@@ -398,32 +400,23 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:inline-flex items-center rounded-xl bg-white/[0.04] border border-white/10 p-0.5 w-full sm:w-auto">
-            <button
+          <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+            <button role="radio" aria-checked={activeTab === 'app'}
               type="button"
               onClick={() => setActiveTab('app')}
-              className={`flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
-                activeTab === 'app'
-                  ? 'bg-[#1C349E] text-white border border-[#3b82f6]/50 font-semibold shadow-sm'
-                  : 'text-[var(--k-muted)] hover:text-white'
-              }`}
             >
-              <Globe className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{t('app.settings')}</span>
-            </button>
-            <button
+<Globe className="h-3.5 w-3.5 shrink-0" />
+<span className="k-lab"><span className="truncate">{t('app.settings')}</span></span>
+</button>
+            <button role="radio" aria-checked={activeTab === 'export'}
               type="button"
               onClick={() => setActiveTab('export')}
               disabled={pages.length === 0}
-              className={`flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition disabled:opacity-35 ${
-                activeTab === 'export'
-                  ? 'bg-[#1C349E] text-white border border-[#3b82f6]/50 font-semibold shadow-sm'
-                  : 'text-[var(--k-muted)] hover:text-white'
-              }`}
             >
-              <Download className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{t('inspector.tab.export')}</span>
-            </button>
+<Download className="h-3.5 w-3.5 shrink-0" />
+<span className="k-lab"><span className="truncate">{t('inspector.tab.export')}</span></span>
+</button>
           </div>
         </div>
 
@@ -441,7 +434,7 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                         onClose();
                         onOpenCommandPalette();
                       }}
-                      className="k-glass-card px-3 py-2.5 text-left flex items-center gap-2.5 hover:border-[var(--k-accent)]/50 hover:bg-white/[0.05] transition cursor-pointer"
+                      className="k-glass-card px-3 py-2.5 text-start flex items-center gap-2.5 hover:border-[var(--k-accent)]/50 hover:bg-white/[0.05] transition cursor-pointer"
                     >
                       <div className="h-8 w-8 rounded-lg bg-[rgba(var(--k-accent-rgb),0.14)] border border-[rgba(var(--k-accent-rgb),0.3)] flex items-center justify-center text-[var(--k-accent)] shrink-0">
                         <Search className="h-3.5 w-3.5" />
@@ -464,7 +457,7 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                         onClose();
                         onOpenShortcuts();
                       }}
-                      className="hidden md:flex k-glass-card px-3 py-2.5 text-left items-center gap-2.5 hover:border-[var(--k-accent)]/50 hover:bg-white/[0.05] transition cursor-pointer"
+                      className="hidden md:flex k-glass-card px-3 py-2.5 text-start items-center gap-2.5 hover:border-[var(--k-accent)]/50 hover:bg-white/[0.05] transition cursor-pointer"
                     >
                       <div className="h-8 w-8 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-[var(--k-accent)] shrink-0">
                         <Keyboard className="h-3.5 w-3.5" />
@@ -499,7 +492,7 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setLanguagePreference('auto')}
-                  className={`w-full k-glass-card p-3.5 text-left flex items-center justify-between transition ${
+                  className={`w-full k-glass-card p-3.5 text-start flex items-center justify-between transition ${
                     languagePreference === 'auto'
                       ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.13)]'
                       : 'hover:bg-white/[0.05]'
@@ -529,21 +522,16 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                   {SUPPORTED_LANGUAGES.map((langItem) => {
                     const isSelected = languagePreference === langItem.code;
                     return (
-                      <button
+                      <button className="k-btn k-opt w-full" aria-pressed={isSelected}
                         key={langItem.code}
                         type="button"
                         onClick={() => setLanguagePreference(langItem.code)}
-                        className={`k-glass-card px-3 py-2.5 text-left flex items-center justify-between gap-2 transition ${
-                          isSelected
-                            ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)]'
-                            : 'hover:bg-white/[0.05]'
-                        }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span
                             className={`inline-flex h-5 w-7 items-center justify-center rounded text-[10px] font-mono font-bold shrink-0 ${
                               isSelected
-                                ? 'bg-[#1C349E] text-white'
+                                ? 'bg-[rgba(var(--k-accent-rgb),0.22)] text-white'
                                 : 'bg-white/8 text-[var(--k-muted)]'
                             }`}
                           >
@@ -728,17 +716,12 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                     ).map((modeItem) => {
                       const active = appearancePrefs.backgroundMode === modeItem.id;
                       return (
-                        <button
+                        <button className="k-btn k-opt w-full" aria-pressed={active}
                           key={modeItem.id}
                           type="button"
                           onClick={() =>
                             onUpdateAppearancePrefs({ backgroundMode: modeItem.id })
                           }
-                          className={`k-glass-card p-3 text-left flex flex-col justify-between gap-1 transition ${
-                            active
-                              ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)]'
-                              : 'hover:bg-white/[0.05]'
-                          }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-white">
@@ -820,7 +803,7 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                           onClick={() =>
                             onUpdateAppearancePrefs({ surfaceBlur: blurOpt.id })
                           }
-                          className={`k-glass-card px-3 py-2.5 text-left flex items-center justify-between gap-2 transition ${
+                          className={`k-glass-card px-3 py-2.5 text-start flex items-center justify-between gap-2 transition ${
                             active
                               ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)]'
                               : 'hover:bg-white/[0.05]'
@@ -904,16 +887,22 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                       </span>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      {KAONA_ACCENT_SWATCHES.map((sw) => {
+                      {[
+                        { id: 'default', label: t('settings.accentDefault'), hex: '#d6bd4f' },
+                        ...KAONA_ACCENT_SWATCHES.filter((s) => s.id !== 'amber'),
+                      ].map((sw) => {
                         const isSelected =
-                          resolvedAppearance.accentHex.toLowerCase() ===
-                          sw.hex.toLowerCase();
+                          sw.id === 'default'
+                            ? !appearancePrefs.customAccentColor
+                            : resolvedAppearance.accentHex.toLowerCase() === sw.hex.toLowerCase() &&
+                              Boolean(appearancePrefs.customAccentColor);
                         return (
                           <button
                             key={sw.id}
                             type="button"
                             onClick={(e) => {
-                              const apply = () => onUpdateAppearancePrefs({ customAccentColor: sw.hex });
+                              const apply = () =>
+                                onUpdateAppearancePrefs({ customAccentColor: sw.id === 'default' ? null : sw.hex });
                               const motion = getKaonaMotion();
                               if (motion?.themeRipple) motion.themeRipple(e.currentTarget, apply, { mode: 'wave', color: sw.hex });
                               else apply();
@@ -955,24 +944,27 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                     {t('settings.themePresets')}
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 flex-1 min-w-[280px]" role="group" aria-label={t('settings.themePresets')}>
                       {KAONA_THEMES.map((th) => {
-                        const isPresetActive =
-                          theme === th.id &&
-                          !appearancePrefs.customBgColor &&
-                          !appearancePrefs.customAccentColor;
+                        const isPresetActive = theme === th.id && !appearancePrefs.customBgColor;
+                        const pal = KAONA_THEME_PALETTES[th.id];
                         return (
                           <button
                             key={th.id}
                             type="button"
+                            aria-pressed={isPresetActive}
                             onClick={() => onChangeTheme(th.id)}
-                            className={`k-btn text-xs ${isPresetActive ? 'is-active' : ''}`}
+                            className="k-btn k-opt"
                           >
                             <span
-                              className="h-2.5 w-2.5 rounded-full border border-white/25"
-                              style={{ backgroundColor: th.color }}
-                            />
-                            {th.label}
+                              className="k-theme-prev"
+                              style={{ background: pal.bg }}
+                              aria-hidden="true"
+                            >
+                              <i />
+                              <i />
+                            </span>
+                            <span className="k-lab">{th.label}</span>
                           </button>
                         );
                       })}
@@ -1052,7 +1044,7 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                             ? `${updateProgressPercent ?? 0}%...`
                             : updateCheckResult?.available
                             ? t('settings.updateAvailable', { version: updateCheckResult.version || '' })
-                            : `kaona-api.lucasmoreau.fr`}
+                            : apiHost()}
                         </div>
                       </div>
 
@@ -1121,22 +1113,6 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                       </label>
                       )}
 
-                      {onToggleLaunchAtStartup && (
-                        <label className="flex items-start gap-2.5 text-xs text-white/90 cursor-pointer">
-                          <KaonaToggle
-                            checked={launchAtStartup}
-                            onChange={onToggleLaunchAtStartup}
-                            label={t('settings.launchAtStartup')}
-                            className="mt-0.5"
-                          />
-                          <div>
-                            <div className="font-medium">{t('settings.launchAtStartup')}</div>
-                            <div className="text-[11px] text-[var(--k-dim)]">
-                              {t('settings.launchAtStartupDesc')}
-                            </div>
-                          </div>
-                        </label>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -1168,7 +1144,25 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
 
               {/* KAONA ID ACCOUNT (sign in with the browser) + STARTUP / BACKGROUND / DOCK (desktop) */}
               <KaonaAccountSection />
-              <BackgroundSection />
+              <BackgroundSection
+                launchRow={
+                  onToggleLaunchAtStartup ? (
+                    <label className="flex items-start gap-2.5 text-xs text-white/90 cursor-pointer">
+                      <KaonaToggle
+                        checked={launchAtStartup}
+                        onChange={onToggleLaunchAtStartup}
+                        label={t('settings.launchAtStartup')}
+                        className="mt-0.5"
+                      />
+                      <div>
+                        <div className="font-medium">{t('settings.launchAtStartup')}</div>
+                        <div className="text-[11px] text-[var(--k-dim)]">{t('settings.launchAtStartupDesc')}</div>
+                      </div>
+                    </label>
+                  ) : null
+                }
+              />
+              <ShortcutsSettingsSection />
 
               {/* BROWSER EXTENSION (CHROME · BRAVE · EDGE · FIREFOX) TUTORIAL & LOCAL GATEWAY */}
               {/* Desktop only: the extension hands PDFs to the desktop app (hidden on iOS/Android) */}
@@ -1213,7 +1207,7 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
 
                     <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-black/30 border border-white/8">
                       <span className="h-5 w-5 rounded-full bg-orange-500/20 text-orange-300 font-bold text-[11px] flex items-center justify-center shrink-0">
-                        🦊
+                        F
                       </span>
                       <div className="min-w-0 flex-1 leading-snug text-white/75">
                         {t(hasLocalExtension ? 'settings.extStepFirefox' : 'settings.extStepFirefoxDownload')}
@@ -1371,17 +1365,12 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                 const Icon = fmt.icon;
                 const active = exportSettings.format === fmt.id;
                 return (
-                  <button
+                  <button className="k-btn k-opt w-full" aria-pressed={active}
                     key={fmt.id}
                     type="button"
                     onClick={() =>
                       onUpdateExportSettings({ ...exportSettings, format: fmt.id })
                     }
-                    className={`k-glass-card p-3 text-left flex flex-col justify-between transition ${
-                      active
-                        ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)]'
-                        : ''
-                    }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <Icon
@@ -1410,7 +1399,7 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                   {COMPRESSION_PRESETS.map((preset) => {
                     const active = exportSettings.compressionPreset === preset.id;
                     return (
-                      <button
+                      <button className="k-btn k-opt w-full" aria-pressed={active}
                         key={preset.id}
                         type="button"
                         onClick={() =>
@@ -1421,11 +1410,6 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                             imageQuality: preset.quality,
                           })
                         }
-                        className={`k-glass-card p-3.5 text-left transition ${
-                          active
-                            ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)]'
-                            : ''
-                        }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-white">
@@ -1647,10 +1631,10 @@ export const SettingsExportModal: React.FC<SettingsExportModalProps> = ({
                 className="k-input py-1.5 px-2.5 text-xs"
               >
                 <option value="normal">Couleurs originales</option>
-                <option value="eco-ink">🌱 Éco-Encre & Toner (-45% d’encre)</option>
+                <option value="eco-ink">Éco-Encre & Toner (-45% d’encre)</option>
                 <option value="grayscale">Niveaux de gris</option>
                 <option value="scanner-bw">Scanner Contraste N&B</option>
-                <option value="bw-1bit">⬛ Noir & Blanc Pur (1-bit binaire)</option>
+                <option value="bw-1bit">Noir & Blanc Pur (1-bit binaire)</option>
               </KaonaSelect>
             </div>
 

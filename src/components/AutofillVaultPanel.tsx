@@ -11,6 +11,7 @@ import {
   GripVertical,
 } from 'lucide-react';
 import type { AutofillCustomSnippet, AutofillProfile } from '../types/pdf';
+import { viewerString } from '../i18n/viewerStrings';
 import { useI18n } from '../i18n/I18nContext';
 
 const AUTOFILL_STORAGE_KEY = 'kaona_pdf_autofill_vault_v1';
@@ -310,28 +311,28 @@ export const AutofillVaultPanel: React.FC<AutofillVaultPanelProps> = ({
               type="text"
               value={profile.fullName}
               onChange={(e) => updateSafeField('fullName', e.target.value)}
-              placeholder={isFr ? 'Nom complet' : 'Full name'}
+              placeholder={viewerString(language, 'fullName')}
               className="k-input rounded-lg px-2.5 py-1.5 text-[11px]"
             />
             <input
               type="text"
               value={profile.role}
               onChange={(e) => updateSafeField('role', e.target.value)}
-              placeholder={isFr ? 'Fonction / Titre' : 'Role / Title'}
+              placeholder={viewerString(language, 'role')}
               className="k-input rounded-lg px-2.5 py-1.5 text-[11px]"
             />
             <input
               type="text"
               value={profile.company}
               onChange={(e) => updateSafeField('company', e.target.value)}
-              placeholder={isFr ? 'Société / Organisation' : 'Company'}
+              placeholder={viewerString(language, 'company')}
               className="k-input rounded-lg px-2.5 py-1.5 text-[11px]"
             />
             <input
               type="text"
               value={profile.city}
               onChange={(e) => updateSafeField('city', e.target.value)}
-              placeholder={isFr ? 'Ville (ex: Lyon)' : 'City'}
+              placeholder={viewerString(language, 'city')}
               className="k-input rounded-lg px-2.5 py-1.5 text-[11px]"
             />
           </div>
@@ -339,7 +340,7 @@ export const AutofillVaultPanel: React.FC<AutofillVaultPanelProps> = ({
             type="text"
             value={profile.address}
             onChange={(e) => updateSafeField('address', e.target.value)}
-            placeholder={isFr ? 'Adresse postale professionnelle / courante' : 'Street address'}
+            placeholder={viewerString(language, 'address')}
             className="k-input w-full rounded-lg px-2.5 py-1.5 text-[11px]"
           />
           <div className="grid grid-cols-2 gap-1.5">
@@ -347,14 +348,14 @@ export const AutofillVaultPanel: React.FC<AutofillVaultPanelProps> = ({
               type="text"
               value={profile.email}
               onChange={(e) => updateSafeField('email', e.target.value)}
-              placeholder="contact@exemple.fr"
+              placeholder="name@example.com"
               className="k-input rounded-lg px-2.5 py-1.5 text-[11px]"
             />
             <input
               type="text"
               value={profile.phone}
               onChange={(e) => updateSafeField('phone', e.target.value)}
-              placeholder={isFr ? 'Téléphone' : 'Phone'}
+              placeholder={viewerString(language, 'phone')}
               className="k-input rounded-lg px-2.5 py-1.5 text-[11px]"
             />
           </div>
@@ -365,9 +366,7 @@ export const AutofillVaultPanel: React.FC<AutofillVaultPanelProps> = ({
             style={{ borderColor: 'var(--k-border)' }}
           >
             <div className="text-[10px] font-medium" style={{ color: 'var(--k-fg-muted)' }}>
-              {isFr
-                ? 'Mentions rapides personnalisées ({date}, {city}) :'
-                : 'Custom quick mentions ({date}, {city}):'}
+              {viewerString(language, 'snippets')}
             </div>
             <div className="flex gap-1.5">
               <input
@@ -380,14 +379,14 @@ export const AutofillVaultPanel: React.FC<AutofillVaultPanelProps> = ({
                     handleAddCustomSnippet();
                   }
                 }}
-                placeholder={isFr ? 'Ex : Bon pour accord le {date}' : 'e.g. Approved on {date}'}
+                placeholder={viewerString(language, 'snippetEx')}
                 className="k-input flex-1 rounded-lg px-2.5 py-1 text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleAddCustomSnippet}
-                className="k-btn px-2 py-1 rounded-lg text-[11px]"
-                title={isFr ? 'Ajouter la mention' : 'Add snippet'}
+                className="k-btn k-btn--icon px-2 py-1 rounded-lg text-[11px]"
+                title={viewerString(language, 'addSnippet')}
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>

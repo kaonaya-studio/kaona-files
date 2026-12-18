@@ -163,7 +163,7 @@ export const TemplateGalleryModal: React.FC<TemplateGalleryModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="k-btn p-1.5 rounded-lg text-white/60 hover:text-white"
+            className="k-btn k-btn--icon p-1.5 rounded-lg text-white/60 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -171,6 +171,8 @@ export const TemplateGalleryModal: React.FC<TemplateGalleryModalProps> = ({
 
         {/* Category Filter Bar */}
         <div className="flex flex-wrap items-center gap-1.5 px-6 py-2.5 border-b border-white/8 bg-black/20">
+          <div className="k-seg k-seg--sm" role="radiogroup">
+          <span className="k-seg__th" />
           {(
             [
               { id: 'all', label: 'Tous les modèles (8)' },
@@ -183,16 +185,14 @@ export const TemplateGalleryModal: React.FC<TemplateGalleryModalProps> = ({
             <button
               key={cat.id}
               type="button"
+              role="radio"
+              aria-checked={category === cat.id}
               onClick={() => setCategory(cat.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${
-                category === cat.id
-                  ? 'bg-[var(--k-accent)] text-[#090b10] font-semibold'
-                  : 'text-white/70 hover:bg-white/8'
-              }`}
             >
-              {cat.label}
+              <span className="k-lab">{cat.label}</span>
             </button>
           ))}
+          </div>
         </div>
 
         {/* Split Content */}
@@ -202,15 +202,10 @@ export const TemplateGalleryModal: React.FC<TemplateGalleryModalProps> = ({
             {filteredTemplates.map((tpl) => {
               const active = tpl.id === selectedId;
               return (
-                <button
+                <button className="k-btn k-opt w-full" aria-pressed={active}
                   key={tpl.id}
                   type="button"
                   onClick={() => handleSelectTemplate(tpl.id)}
-                  className={`w-full p-3.5 rounded-xl border text-left transition ${
-                    active
-                      ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.13)]'
-                      : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05]'
-                  }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -221,21 +216,16 @@ export const TemplateGalleryModal: React.FC<TemplateGalleryModalProps> = ({
                       )}
                       {tpl.title}
                     </span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-mono font-bold text-[var(--k-accent)]">
-                        {tpl.formatBadge}
-                      </span>
-                      <span className="rounded-md bg-white/6 px-1.5 py-0.5 text-[10px] text-white/65">
-                        {tpl.pageCountLabel}
-                      </span>
-                    </div>
+                    <span className="shrink-0 text-[12px] text-[var(--kg-muted)]">
+                      {tpl.formatBadge} · {tpl.pageCountLabel}
+                    </span>
                   </div>
                   <p className="text-[11px] text-white/55 leading-snug">
                     {tpl.subtitle}
                   </p>
                   {tpl.hasInteractiveFields && (
-                    <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2 py-0.5 text-[10px] text-emerald-300">
-                      <FormInput className="h-2.5 w-2.5" />
+                    <div className="mt-2 flex items-center gap-1.5 text-[12px] text-[var(--kg-muted)]">
+                      <FormInput className="h-3 w-3" />
                       Champs AcroForm remplissables inclus
                     </div>
                   )}
@@ -340,7 +330,7 @@ export const TemplateGalleryModal: React.FC<TemplateGalleryModalProps> = ({
                     onClick={() => setVars((v) => ({ ...v, accentHex: sw.hex }))}
                     className={`h-6 w-6 rounded-full border-2 transition ${
                       vars.accentHex === sw.hex
-                        ? 'border-white scale-110'
+                        ? 'border-white shadow-[0_0_0_2px_rgba(255,255,255,0.25)]'
                         : 'border-white/20 opacity-75 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: sw.hex }}
@@ -582,9 +572,9 @@ export const TemplateGalleryModal: React.FC<TemplateGalleryModalProps> = ({
                           ],
                         }))
                       }
-                      className="text-xs text-[var(--k-accent)] hover:underline flex items-center gap-1"
+                      className="text-xs text-[var(--k-accent)] hover:underline inline-flex items-center gap-1.5 leading-none"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-3.5 w-3.5 relative -top-[0.5px]" />
                       Ajouter une ligne
                     </button>
                   ) : (

@@ -87,16 +87,16 @@ test('confinement : un lien ou une jonction vers l\'extérieur est refusé', asy
 });
 
 test('réseau (UNC) : seulement sous une racine réseau déclarée, vérifié avant tout accès', async () => {
-  const roots = ['C:\\Users\\demo', '\\\\server\\share\\media\\Music'];
+  const roots = ['C:\\Users\\demo', '\\\\fileserver\\data\\media\\music'];
   // Another host or share: refused on the text alone (no network request).
   assert.equal(await lib.resolveInsideRoots('\\\\evil.example\\share\\x', roots, 'win32'), null);
-  assert.equal(await lib.resolveInsideRoots('\\\\server\\share\\private', roots, 'win32'), null);
-  assert.equal(await lib.resolveInsideRoots('\\\\server\\share\\media\\Music\\..\\..\\private', roots, 'win32'), null);
+  assert.equal(await lib.resolveInsideRoots('\\\\fileserver\\data\\perso', roots, 'win32'), null);
+  assert.equal(await lib.resolveInsideRoots('\\\\fileserver\\data\\media\\music\\..\\..\\perso', roots, 'win32'), null);
   // Device namespace never.
   assert.equal(lib.hasUnsafeSyntax('\\\\?\\C:\\x', { allowUnc: true }), true);
   assert.equal(lib.hasUnsafeSyntax('\\\\.\\PhysicalDrive0', { allowUnc: true }), true);
-  assert.equal(lib.hasUnsafeSyntax('\\\\server\\share\\x', { allowUnc: true }), false);
-  assert.equal(lib.isUncPath('\\\\server\\share'), true);
+  assert.equal(lib.hasUnsafeSyntax('\\\\nas\\share\\x', { allowUnc: true }), false);
+  assert.equal(lib.isUncPath('\\\\nas\\share'), true);
   assert.equal(lib.isUncPath('C:\\x'), false);
 });
 
@@ -116,8 +116,8 @@ test('ouverture : seuls les types pris en charge sont lus', () => {
 });
 
 test('syntaxe dangereuse : UNC, octet nul, relatif', () => {
-  assert.equal(lib.hasUnsafeSyntax('\\\\server\\share\\x'), true);
-  assert.equal(lib.hasUnsafeSyntax('//server/share'), true);
+  assert.equal(lib.hasUnsafeSyntax('\\\\nas\\share\\x'), true);
+  assert.equal(lib.hasUnsafeSyntax('//nas/share'), true);
   assert.equal(lib.hasUnsafeSyntax('C:\\a\0b'), true);
   assert.equal(lib.hasUnsafeSyntax('relative/path'), true);
   assert.equal(lib.hasUnsafeSyntax(path.resolve('/tmp/../etc')), false); // resolved, no ".."
@@ -150,8 +150,8 @@ test('dossiers ajoutés : persistés, dédoublonnés, chemins douteux ignorés',
     lib.writeAddedFolders(file, [a, a]);
     assert.deepEqual(lib.readAddedFolders(file), [a]);
     // A network folder picked in the dialog is kept; relative, device or junk entries are not.
-    fs.writeFileSync(file, JSON.stringify({ folders: [a, '\\\\server\\x', '\\\\?\\C:\\x', 'rel', 5] }));
-    assert.deepEqual(lib.readAddedFolders(file), [a, '\\\\server\\x']);
+    fs.writeFileSync(file, JSON.stringify({ folders: [a, '\\\\nas\\x', '\\\\?\\C:\\x', 'rel', 5] }));
+    assert.deepEqual(lib.readAddedFolders(file), [a, '\\\\nas\\x']);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }

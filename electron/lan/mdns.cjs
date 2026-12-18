@@ -4,10 +4,11 @@
 //
 // - Discovery has NO trust value: it only yields candidate addresses. The identity is proven by
 //   the SPKI during the TLS handshake (channel.cjs), which closes the CVE-2025-54792 class.
-// - Privacy: the TXT record holds only "v=1"; the instance and host names are random per
-//   session. No device id, no machine name, no account tag.
-// - Advertising only while the person keeps "Be visible" open, 10 minutes at most, never at
-//   startup. No custom broadcast: standard mDNS (224.0.0.251:5353), which iOS
+// - Privacy: the TXT record holds only "v=1", plus one "s=<tag>" per open share link (a value
+//   derived from that link's token, so it changes with every share); the instance and host names
+//   are random per session. No device id, no machine name, no account tag.
+// - Advertising only while the person keeps "Be visible" open (10 minutes at most) or while a
+//   share link they made is open (until it ends), never at startup. No custom broadcast: standard mDNS (224.0.0.251:5353), which iOS
 //   (NWBrowser) and Android (NsdManager) speak without special entitlements.
 // - Bounded parser: packet size, record counts, name length, compression pointers.
 // Minimal codec written here (no node_modules in the main process).
@@ -20,6 +21,8 @@ const { sameSubnet } = require('./interfaces.cjs');
 const MDNS_ADDR = '224.0.0.251';
 const MDNS_PORT = 5353;
 const SERVICE = '_kaonalan._tcp.local';
+// share tags in one TXT record (11 characters each: the record stays far below a packet)
+const MAX_TAGS = 16;
 const T = { A: 1, PTR: 12, TXT: 16, SRV: 33, ANY: 255 };
 const LIMITS = Object.freeze({ maxPacket: 9000, maxRecords: 64, maxLabels: 128, maxJumps: 16, maxNameLength: 255, advertiseMs: 10 * 60 * 1000, maxResults: 32, answerEveryMs: 1000 });
 
@@ -171,9 +174,13 @@ function candidatesFrom(records) {
     const srv = records.find((r) => r.type === T.SRV && lower(r.name) === inst && r.data);
     const txt = records.find((r) => r.type === T.TXT && lower(r.name) === inst);
     if (!srv || !txt || !Array.isArray(txt.data) || !txt.data.includes('v=1')) continue;
+    const tags = txt.data
+      .filter((x) => typeof x === 'string' && /^s=[A-Za-z0-9_-]{1,22}$/.test(x))
+      .slice(0, MAX_TAGS)
+      .map((x) => x.slice(2));
     for (const a of records.filter((r) => r.type === T.A && lower(r.name) === lower(srv.data.target))) {
       const addr = parseAddress(`${a.data}:${srv.data.port}`);
-      if (addr) out.push({ ...addr, instance: inst });
+      if (addr) out.push({ ...addr, instance: inst, ...(tags.length ? { tags } : {}) });
     }
   }
   return out;
@@ -214,10 +221,12 @@ function bindSocket(sock, opts) {
  * LIMITS.advertiseMs. Instance and host names are random for this session. Only queries from the
  * interface's own link are answered, at most one answer per LIMITS.answerEveryMs and interface,
  * and nothing in the socket handler can throw into the main process.
- * opts: { ips: [{ ip, netmask } | string (netmask 255.255.255.0)], port, createSocket?, maxMs?, onStop?(reason), now? }
+ * opts: { ips: [{ ip, netmask } | string (netmask 255.255.255.0)], port, tags?, createSocket?, maxMs?, onStop?(reason), now? }
+ * `tags` (open share links): each added to the TXT record as "s=<tag>", MAX_TAGS at most.
  */
 class Advertiser {
-  constructor({ ips, port, createSocket = defaultSocket, maxMs = LIMITS.advertiseMs, onStop = () => {}, now = Date.now }) {
+  constructor({ ips, port, tags = [], createSocket = defaultSocket, maxMs = LIMITS.advertiseMs, onStop = () => {}, now = Date.now }) {
+    this.tags = (Array.isArray(tags) ? tags : []).filter((t) => typeof t === 'string' && /^[A-Za-z0-9_-]{1,22}$/.test(t)).slice(0, MAX_TAGS);
     const rand = crypto.randomBytes(6).toString('hex');
     this.instance = `${rand}.${SERVICE}`;
     this.host = `kaona-${rand}.local`;
@@ -237,7 +246,7 @@ class Advertiser {
     return [
       { name: SERVICE, type: T.PTR, ttl: ttl === 0 ? 0 : 4500, data: this.instance },
       { name: this.instance, type: T.SRV, ttl, flush: true, data: { port: this.port, target: this.host } },
-      { name: this.instance, type: T.TXT, ttl: ttl === 0 ? 0 : 4500, flush: true, data: ['v=1'] },
+      { name: this.instance, type: T.TXT, ttl: ttl === 0 ? 0 : 4500, flush: true, data: ['v=1', ...this.tags.map((t) => `s=${t}`)] },
       { name: this.host, type: T.A, ttl, flush: true, data: ip },
     ];
   }
@@ -323,8 +332,11 @@ class Advertiser {
   }
 }
 
-/** One-shot browse on each interface `ips` for `ms`. Resolves unique [{ host, port }]. */
-async function browse({ ips, ms = 2500, createSocket = defaultSocket }) {
+/**
+ * One-shot browse on each interface `ips` for `ms`. Resolves unique [{ host, port }]; with `tag`,
+ * only the candidates that announce that share (among others).
+ */
+async function browse({ ips, ms = 2500, tag = '', createSocket = defaultSocket }) {
   const found = new Map();
   const sockets = [];
   for (const ip of ips) {
@@ -341,6 +353,7 @@ async function browse({ ips, ms = 2500, createSocket = defaultSocket }) {
         const pkt = parsePacket(msg);
         if (!pkt.response) return;
         for (const c of candidatesFrom(pkt.records)) {
+          if (tag && !(c.tags || []).includes(tag)) continue;
           if (found.size < LIMITS.maxResults) found.set(`${c.host}:${c.port}`, { host: c.host, port: c.port });
         }
       } catch {

@@ -191,7 +191,7 @@ export const OfficeExportModal: React.FC<OfficeExportModalProps> = ({
           `${baseFileName}.docx`,
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         );
-        onNotify(`📄 Export Microsoft Word terminé : ${baseFileName}.docx`);
+        onNotify(`Export Microsoft Word terminé : ${baseFileName}.docx`);
       } else if (fmt === 'odt') {
         const bytes = await exportToOdtBytes(reconstructed, insertPageBreaks);
         triggerBinaryDownload(
@@ -199,23 +199,23 @@ export const OfficeExportModal: React.FC<OfficeExportModalProps> = ({
           `${baseFileName}.odt`,
           'application/vnd.oasis.opendocument.text'
         );
-        onNotify(`📄 Export LibreOffice Writer terminé : ${baseFileName}.odt`);
+        onNotify(`Export LibreOffice Writer terminé : ${baseFileName}.odt`);
       } else if (fmt === 'rtf') {
         const bytes = exportToRtfBytes(reconstructed, insertPageBreaks);
         triggerBinaryDownload(bytes, `${baseFileName}.rtf`, 'application/rtf');
-        onNotify(`📄 Export Rich Text terminé : ${baseFileName}.rtf`);
+        onNotify(`Export Rich Text terminé : ${baseFileName}.rtf`);
       } else if (fmt === 'md') {
         const md = exportToMarkdownText(reconstructed, insertPageBreaks);
         triggerTextDownload(md, `${baseFileName}.md`, 'text/markdown;charset=utf-8');
-        onNotify(`📝 Export Markdown terminé : ${baseFileName}.md`);
+        onNotify(`Export Markdown terminé : ${baseFileName}.md`);
       } else if (fmt === 'html') {
         const html = exportToEditableHtmlText(reconstructed, insertPageBreaks);
         triggerTextDownload(html, `${baseFileName}.html`, 'text/html;charset=utf-8');
-        onNotify(`🌐 Export HTML5 éditable terminé : ${baseFileName}.html`);
+        onNotify(`Export HTML5 éditable terminé : ${baseFileName}.html`);
       } else {
         const txt = exportToPlainText(reconstructed, insertPageBreaks);
         triggerTextDownload(txt, `${baseFileName}.txt`, 'text/plain;charset=utf-8');
-        onNotify(`📃 Export Texte Brut terminé : ${baseFileName}.txt`);
+        onNotify(`Export Texte Brut terminé : ${baseFileName}.txt`);
       }
     } catch (err) {
       onNotify(`Erreur lors de l’export : ${err instanceof Error ? err.message : String(err)}`);
@@ -233,7 +233,7 @@ export const OfficeExportModal: React.FC<OfficeExportModalProps> = ({
     navigator.clipboard.writeText(text).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
-    onNotify('📋 Contenu reconstruit copié dans le presse-papiers !');
+    onNotify('Contenu reconstruit copié dans le presse-papiers !');
   };
 
   const activeCard = FORMAT_CARDS.find((c) => c.id === selectedFormat) || FORMAT_CARDS[0];
@@ -284,7 +284,7 @@ export const OfficeExportModal: React.FC<OfficeExportModalProps> = ({
                     key={fmt.id}
                     type="button"
                     onClick={() => setSelectedFormat(fmt.id)}
-                    className={`text-left rounded-xl p-3 border transition-all ${
+                    className={`text-start rounded-xl p-3 border transition-all ${
                       active
                         ? `${fmt.accent} ring-1 ring-white/30 shadow-lg`
                         : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06] text-white/80'

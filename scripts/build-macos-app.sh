@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds "Kaona Files.app" for macOS on a Mac, then signs and notarizes it.
-#   ASC_KEY_ID=<id> ASC_KEY_FILE=<.p8> ASC_ISSUER_ID=<id> bash scripts/build-macos-app.sh   Apple Silicon (arm64)
+#   ASC_KEY_ID=<id> bash scripts/build-macos-app.sh Apple Silicon (arm64)
 #   ARCH=x64 bash scripts/build-macos-app.sh        Intel
 #   bash scripts/build-macos-app.sh --no-notarize   build + Developer ID signature only
 # electron-builder packs app.asar and applies the fuses + asar integrity of package.json
@@ -15,12 +15,10 @@ cd "$ROOT"
 ARCH="${ARCH:-arm64}"
 case "$ARCH" in arm64) OUTDIR="release/mac-arm64" ;; x64) OUTDIR="release/mac" ;; *) echo "ARCH=arm64|x64"; exit 2 ;; esac
 APP="$ROOT/$OUTDIR/Kaona Files.app"
-# Notarization needs the App Store Connect key (variables only, no default): fail before the long build.
-if [ "${1:-}" != "--no-notarize" ]; then
-  if [ -z "${ASC_KEY_ID:-}" ] || [ -z "${ASC_KEY_FILE:-}" ] || { [ -z "${ASC_ISSUER_ID:-}" ] && [ -z "${ASC_ISSUER_ID_FILE:-}" ]; }; then
-    echo "ASC_KEY_ID, ASC_KEY_FILE et ASC_ISSUER_ID (ou ASC_ISSUER_ID_FILE) sont requis pour la notarisation (ou --no-notarize)."
-    exit 2
-  fi
+# Notarization needs the App Store Connect key id (no default): fail before the long build.
+if [ "${1:-}" != "--no-notarize" ] && [ -z "${ASC_KEY_ID:-}" ]; then
+  echo "ASC_KEY_ID manquant : identifiant de la clé App Store Connect (ou --no-notarize)."
+  exit 2
 fi
 
 echo "1. Dépendances et interface…"

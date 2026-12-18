@@ -223,7 +223,7 @@ export const LocalAiAuditModal: React.FC<LocalAiAuditModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="k-btn-ghost w-8 h-8 rounded-lg flex items-center justify-center"
+              className="k-btn k-btn--icon-ghost w-8 h-8 rounded-lg flex items-center justify-center"
             >
               <X className="w-4 h-4" />
             </button>
@@ -702,7 +702,7 @@ export const LocalAiAuditModal: React.FC<LocalAiAuditModalProps> = ({
                           setLlmPrompt(preset);
                           askLocalLlm(preset);
                         }}
-                        className="k-btn px-2.5 py-1.5 rounded-lg text-[11px] text-left"
+                        className="k-btn px-2.5 py-1.5 rounded-lg text-[11px] text-start"
                       >
                         {preset}
                       </button>

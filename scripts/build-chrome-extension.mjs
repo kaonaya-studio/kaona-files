@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
+import { missingNotices } from './web-notices.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -133,6 +134,14 @@ const LOCALES_DATA = {
   },
 };
 
+// Never an extension without its licence texts and notices (scripts/web-notices.mjs).
+function assertNotices(outDir) {
+  const missing = missingNotices(outDir);
+  if (missing.length) {
+    throw new Error(`Notices absentes de ${path.relative(root, outDir)} : ${missing.join(', ')}. Relancez \`npm run build\`.`);
+  }
+}
+
 function addFolderToZip(zipFolder, dirPath) {
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   for (const entry of entries) {
@@ -214,6 +223,8 @@ async function main() {
   manifest.version = version;
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 
+  assertNotices(extOutDir);
+
   // Create Chrome Web Store / archival .zip
   fs.mkdirSync(releaseDir, { recursive: true });
   const zipPath = path.join(releaseDir, `Kaona Files_${version}_Chrome-Extension.zip`);
@@ -239,6 +250,8 @@ async function main() {
     },
   };
   fs.writeFileSync(ffManifestPath, JSON.stringify(ffManifest, null, 2) + '\n', 'utf8');
+
+  assertNotices(firefoxOutDir);
 
   const ffZipPath = path.join(releaseDir, `Kaona Files_${version}_Firefox-Extension.zip`);
   const ffZip = new JSZip();

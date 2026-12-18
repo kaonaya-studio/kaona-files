@@ -1,4 +1,6 @@
-import { scheduleAutoUpdateCheck } from './utils/autoUpdateDelay';
+import { afterStartup, UPDATE_CHECK_AFTER_MS } from './utils/afterStartup';
+import { SERVICES } from './config/services';
+import { extractPastedFiles } from './utils/targetSize';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import {
@@ -102,7 +104,11 @@ import {
   Laptop,
   Loader2,
   ScanLine,
+  House,
+  PanelLeft,
+  Files as FilesIcon,
 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import {
   isDocumentScannerUsable,
   scanDocumentPages,
@@ -205,8 +211,22 @@ import { PageThumbnail } from './components/PageThumbnail';
 import { PdfPageEditor } from './components/PdfPageEditor';
 import { VoiceReaderBar } from './components/VoiceReaderBar';
 import { WelcomeHub } from './components/WelcomeHub';
+import {
+  WindowControls,
+  resolveWindowControlsStyle,
+} from './components/shell/WindowControls';
+import { ShortcutKeys } from './components/ShortcutKeys';
+import { EdgeGrip, readStoredWidth, storeWidth } from './components/shell/EdgeGrip';
+import { WindowResizeHandles } from './components/shell/WindowResizeHandles';
+import { useTooltipLayer } from './components/shell/TooltipLayer';
+import { ShortcutsHost } from './components/shell/ShortcutsHost';
+import { setCatalog as setShortcutCatalog } from './core/userShortcuts';
+import { DocDetailsPanel } from './components/shell/DocDetailsPanel';
+import { ShellNavItem, ShellNavGroup } from './components/shell/ShellNav';
+import { shellString } from './i18n/shellStrings';
 import { LibraryExplorer } from './components/LibraryExplorer';
 import { libraryString } from './i18n/libraryStrings';
+import { viewerString, themeShortLabel } from './i18n/viewerStrings';
 import { SourcesPanel } from './components/SourcesPanel';
 import { hasFolderSources } from './sources/folderSources';
 import { AutofillVaultPanel } from './components/AutofillVaultPanel';
@@ -467,6 +487,11 @@ export default function App() {
     localeBcp47,
     updatePlatformLocaleHints,
   } = useI18n();
+  const V = useCallback(
+    (key: Parameters<typeof viewerString>[1], vars?: Record<string, string | number>) =>
+      viewerString(language, key, vars),
+    [language]
+  );
 
   // Kaona Visual Theme & Smooth Appearance state (default: solid background, zero banding)
   const [theme, setTheme] = useState<KaonaThemeId>('glass');
@@ -649,6 +674,60 @@ export default function App() {
   const [activeStudioModule, setActiveStudioModule] = useState<string>('develop');
   // Desktop Library: file explorer ("files", the default) or the tools home ("tools").
   const hasDesktopLibrary = Boolean(window.kaonaDesktop?.library);
+  // Desktop window shell (three islands, foldable sidebar, details panel): every platform except
+  // the native iOS / Android apps, which keep their own layout.
+  const desktopShell = !Capacitor.isNativePlatform();
+  const windowControlsStyle = useMemo(() => resolveWindowControlsStyle(), []);
+  const [shellSideW, setShellSideW] = useState<number>(() =>
+    readStoredWidth('kaona:shell:sideW', DEFAULT_LEFT_SIDE_WIDTH, 220, 360)
+  );
+  const changeShellSideW = (next: number) => {
+    setShellSideW(next);
+    storeWidth('kaona:shell:sideW', next);
+  };
+  const [sidebarRail, setSidebarRail] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('kaona:shell:rail') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleSidebarRail = useCallback(() => {
+    setSidebarRail((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('kaona:shell:rail', next ? '1' : '0');
+      } catch {
+        // Preference only.
+      }
+      return next;
+    });
+  }, []);
+  // The Windows window is transparent and rounded by the page; square again once maximized.
+  const roundWindow =
+    desktopShell && Boolean(window.kaonaDesktop?.isDesktop) && /Windows/i.test(navigator.userAgent) && !winState.isMaximized && !winState.isFullScreen;
+  useEffect(() => {
+    const el = document.documentElement;
+    if (roundWindow) el.setAttribute('data-round', '1');
+    else el.removeAttribute('data-round');
+    return () => el.removeAttribute('data-round');
+  }, [roundWindow]);
+  const [selectedRecentId, setSelectedRecentId] = useState<string | null>(null);
+  useTooltipLayer(desktopShell);
+  // Ctrl+B (Cmd+B on a Mac) folds the sidebar into its icon rail, except while typing
+  const shellSidebarShown = desktopShell && (pages.length === 0 || activeStudioModule === 'library');
+  useEffect(() => {
+    if (!shellSidebarShown) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'b') return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      e.preventDefault();
+      toggleSidebarRail();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [shellSidebarShown, toggleSidebarRail]);
   const [libraryPane, setLibraryPane] = useState<'files' | 'tools'>(() => {
     try {
       return localStorage.getItem('kaona:library:pane') === 'tools' ? 'tools' : 'files';
@@ -984,8 +1063,9 @@ export default function App() {
           }
         } else {
           // Browser fallback against Kaona Update API
+          if (!SERVICES.api) throw new Error('service not configured');
           const r = await fetch(
-            `https://kaona-api.lucasmoreau.fr/v1/updates/pdf/windows/x86_64/${encodeURIComponent(appVersion)}`
+            `${SERVICES.api}/v1/updates/pdf/windows/x86_64/${encodeURIComponent(appVersion)}`
           );
           if (r.status === 204) {
             res = { available: false, currentVersion: appVersion };
@@ -1083,7 +1163,7 @@ export default function App() {
           shouldAutoCheck = shouldAutoCheck && saved.autoUpdate;
         }
         if (saved.exportSettings && typeof saved.exportSettings === 'object') {
-          // A password is never restored from saved settings: userPassword and passwordProtected are dropped
+          // Strip userPassword and passwordProtected to neutralize any previously saved cleartext password
           const { userPassword: _u, passwordProtected: _p, ...cleanExport } =
             saved.exportSettings as Partial<ExportSettings>;
           setExportSettings((prev) => ({
@@ -1094,9 +1174,9 @@ export default function App() {
           }));
         }
       }
-      // No automatic network call in the first 5 minutes after launch
+      // The automatic check waits for the app to finish opening
       if (shouldAutoCheck && !cancelled) {
-        cancelAutoCheck = scheduleAutoUpdateCheck(() => handleCheckUpdateNow(true));
+        cancelAutoCheck = afterStartup(() => handleCheckUpdateNow(true), UPDATE_CHECK_AFTER_MS);
       }
     }
     let cancelled = false;
@@ -1646,8 +1726,8 @@ export default function App() {
       setScannedPageIndices([]);
       showToast(
         language === 'fr'
-          ? `✨ OCR terminé : ${wordsCount.toLocaleString()} mots vectoriels injectés sur ${pagesCount} page${pagesCount > 1 ? 's' : ''} (Ctrl+F actif)`
-          : `✨ OCR complete: ${wordsCount.toLocaleString()} searchable words injected across ${pagesCount} page${pagesCount > 1 ? 's' : ''}`
+          ? `OCR terminé : ${wordsCount.toLocaleString()} mots vectoriels injectés sur ${pagesCount} page${pagesCount > 1 ? 's' : ''} (Ctrl+F actif)`
+          : `OCR complete: ${wordsCount.toLocaleString()} searchable words injected across ${pagesCount} page${pagesCount > 1 ? 's' : ''}`
       );
     },
     [pushUndo, showToast, language]
@@ -2362,9 +2442,9 @@ export default function App() {
           }
           showToast(
             resumedFromLibrary
-              ? `📖 Reprise à la page ${initialPageIdx + 1} / ${newPages.length} — ${files[0].name}`
+              ? `Reprise à la page ${initialPageIdx + 1} / ${newPages.length} — ${files[0].name}`
               : openedComicOrEbook
-              ? `📖 ${files[0].name} ouvert en vue Livre (${newPages.length} p. • F11 pour Mode Zen)`
+              ? `${files[0].name} ouvert en vue Livre (${newPages.length} p. • F11 pour Mode Zen)`
               : `${files[0].name} (${newPages.length} p.)`
           );
         } else if (effectiveMode === 'replace') {
@@ -2387,9 +2467,9 @@ export default function App() {
           }
           showToast(
             resumedFromLibrary
-              ? `📖 Reprise à la page ${initialPageIdx + 1} / ${newPages.length} — ${files[0].name}`
+              ? `Reprise à la page ${initialPageIdx + 1} / ${newPages.length} — ${files[0].name}`
               : openedComicOrEbook
-              ? `📖 ${files[0].name} ouvert en vue Livre (${newPages.length} p. • F11 pour Mode Zen)`
+              ? `${files[0].name} ouvert en vue Livre (${newPages.length} p. • F11 pour Mode Zen)`
               : `${files[0].name} (${newPages.length} p.)`
           );
         } else {
@@ -2529,7 +2609,7 @@ export default function App() {
 
         const fname = pendingEncryptedPdf.fileName;
         setPendingEncryptedPdf(null);
-        showToast(`🔓 « ${fname} » déverrouillé (${unlockedPages.length} p.)`);
+        showToast(`« ${fname} » déverrouillé (${unlockedPages.length} p.)`);
         return { ok: true };
       } catch (err) {
         console.warn('Password unlock attempt failed:', err);
@@ -2610,6 +2690,16 @@ export default function App() {
     },
     [handleOpenExternalPayloads, showToast, t]
   );
+
+  // Details panel: the recent document picked in the list, else the most recent one
+  const selectedRecent = useMemo(
+    () => recentDocs.find((d) => d.id === selectedRecentId) ?? recentDocs[0] ?? null,
+    [recentDocs, selectedRecentId]
+  );
+  const selectedRecentCover = useMemo(() => {
+    if (!selectedRecent?.filePath) return undefined;
+    return libraryEntries.find((e) => e.filePath === selectedRecent.filePath)?.coverDataUrl;
+  }, [libraryEntries, selectedRecent]);
 
   const handleReopenLibraryEntry = useCallback(
     async (entry: VisualLibraryEntry, targetPageIndex?: number) => {
@@ -2879,15 +2969,10 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [handleOpenExternalPayloads]);
 
-  // Keep browser tab title synchronized with active document title when running in browser/extension
+  // The window title is the app name alone
   useEffect(() => {
-    if (window.kaonaDesktop?.isDesktop) return;
-    if (pages.length > 0 && metadata.title) {
-      document.title = `${metadata.title} — Kaona Files`;
-    } else {
-      document.title = 'Kaona Files';
-    }
-  }, [pages.length, metadata.title]);
+    document.title = 'Kaona Files';
+  }, []);
 
   const handleHandoffCurrentDocToDesktop = useCallback(async () => {
     if (sourceDocs.length === 0 || isHandoffToDesktopBusy) return;
@@ -3723,7 +3808,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
             sizeBytes: pdfBytes.byteLength,
           });
           showToast(
-            `💾 Enregistré sur place : ${shortName} (${formatBytes(
+            `Enregistré sur place : ${shortName} (${formatBytes(
               pdfBytes.byteLength
             )})`
           );
@@ -3827,7 +3912,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
       setPinnedSnippets((prev) => [newPin, ...prev.slice(0, 19)]);
       setActiveTool('select');
       showToast(
-        `📌 Extrait de la Page ${payload.pageNumber} épinglé ! (Copier image / texte en bas à droite)`
+        `Extrait de la Page ${payload.pageNumber} épinglé ! (Copier image / texte en bas à droite)`
       );
     },
     [activeTabId, metadata.title, showToast]
@@ -4548,8 +4633,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
       setAnnotations((prev) => [...prev, ...newAnns]);
       showToast(
         action === 'redact'
-          ? `🛡️ ${newAnns.length} occurrence(s) caviardée(s) en noir (RGPD) sur tout le PDF`
-          : `✨ ${newAnns.length} occurrence(s) surlignée(s) sur tout le PDF`
+          ? `${newAnns.length} occurrence(s) caviardée(s) en noir (RGPD) sur tout le PDF`
+          : `${newAnns.length} occurrence(s) surlignée(s) sur tout le PDF`
       );
     },
     [searchMatches, pushUndo, showToast]
@@ -4721,7 +4806,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
 
     setIsTranslatingFullPage(true);
     showToast(
-      `🌐 Analyse & traduction de tous les paragraphes de la Page ${activePageIndex + 1}…`
+      `Analyse & traduction de tous les paragraphes de la Page ${activePageIndex + 1}…`
     );
     try {
       const spans = await extractNormalizedTextSpansForPage(srcDoc, currentPage);
@@ -4761,7 +4846,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
           y: blk.y,
           width: blk.width,
           height: blk.height,
-          text: '🌐 Traduction en cours…',
+          text: 'Traduction en cours…',
           sourceText: blk.text,
           sourceLang: translateSourceLang,
           targetLang: translateTargetLang,
@@ -4795,7 +4880,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         (l) => l.code === translateTargetLang
       );
       showToast(
-        `✨ ${blocks.length} paragraphe(s) traduit(s) sur place vers ${targetInfo?.flag || '🌐'} ${targetInfo?.label || translateTargetLang} !`
+        `${blocks.length} paragraphe(s) traduit(s) sur place vers ${targetInfo?.flag || ''} ${targetInfo?.label || translateTargetLang} !`
       );
     } catch {
       showToast('Erreur lors de la traduction intégrale de la page');
@@ -4929,15 +5014,15 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
       const badge =
         ann.type === 'sticky-note'
           ? ann.noteResolved
-            ? '✅ Note (Résolue)'
-            : '📌 Note'
+            ? 'Note (Résolue)'
+            : 'Note'
           : ann.type === 'highlight'
-          ? '🖍️ Surlignage'
+          ? 'Surlignage'
           : ann.type === 'underline'
-          ? '📏 Souligné'
+          ? 'Souligné'
           : ann.type === 'strikethrough'
-          ? '❌ Texte barré'
-          : '💬 Légende';
+          ? 'Texte barré'
+          : 'Légende';
       const content = (ann.text || ann.snappedText || '(Zone annotée)').trim();
       lines.push(`- **${badge}**${ann.noteAuthor ? ` _(${ann.noteAuthor})_` : ''} : ${content}`);
       if (ann.noteReplies && ann.noteReplies.length > 0) {
@@ -5105,8 +5190,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
       await handleApplyFormFields(updatedFields, false);
       showToast(
         language === 'fr'
-          ? `✨ ${filledCount} champ(s) du formulaire pré-rempli(s) automatiquement !`
-          : `✨ ${filledCount} form field(s) smart-filled automatically!`
+          ? `${filledCount} champ(s) du formulaire pré-rempli(s) automatiquement !`
+          : `${filledCount} form field(s) smart-filled automatically!`
       );
     },
     [formFields, localeBcp47, language, handleApplyFormFields, showToast]
@@ -5282,8 +5367,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
       setQrBridgeOpen(false);
       showToast(
         language === 'fr'
-          ? '📱 Signature mobile reçue en Wi-Fi et apposée sur le PDF !'
-          : '📱 Mobile Wi-Fi signature received and placed on the PDF!'
+          ? 'Signature mobile reçue en Wi-Fi et apposée sur le PDF !'
+          : 'Mobile Wi-Fi signature received and placed on the PDF!'
       );
     },
     [
@@ -5315,8 +5400,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         }
         showToast(
           language === 'fr'
-            ? '📷 Scan A4 smartphone reçu en Wi-Fi et ajouté au document !'
-            : '📷 Smartphone A4 scan received over Wi-Fi and added to document!'
+            ? 'Scan A4 smartphone reçu en Wi-Fi et ajouté au document !'
+            : 'Smartphone A4 scan received over Wi-Fi and added to document!'
         );
       } catch (err) {
         console.error('QR scan receive failed:', err);
@@ -5338,7 +5423,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         color: '#0f172a',
         backgroundColor: '#fef9c3',
       });
-      showToast(`📱 Note reçue du smartphone (Page ${activePageIndex + 1})`);
+      showToast(`Note reçue du smartphone (Page ${activePageIndex + 1})`);
     },
     [pages.length, activePageIndex, placeAnnotationOnActivePage, showToast]
   );
@@ -5405,6 +5490,21 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         return;
       }
 
+      // Files (copied in the file explorer, several images, a PDF, a screenshot): same path as a
+      // drop. A single image over an open document keeps its old meaning below (an annotation).
+      const pasted = extractPastedFiles(e.clipboardData);
+      const lone = pasted.files.length === 1 && pasted.files[0].type.startsWith('image/');
+      if (pasted.files.length > 0 && !(lone && pages.length > 0)) {
+        e.preventDefault();
+        const dt = new DataTransfer();
+        pasted.files.forEach((f) => dt.items.add(f));
+        void handleFilesSelected(dt.files, pages.length === 0 ? 'new-tab' : 'merge');
+        showToast(
+          pasted.skipped > 0 ? t('paste.skipped') : `${t('paste.opened')} (${pasted.files.length})`
+        );
+        return;
+      }
+
       const items = Array.from(e.clipboardData?.items || []);
       const imgItem = items.find((it) => it.type.startsWith('image/'));
       if (imgItem) {
@@ -5423,7 +5523,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
             const dt = new DataTransfer();
             dt.items.add(namedFile);
             handleFilesSelected(dt.files, 'new-tab');
-            showToast('📋 Image du presse-papiers ouverte comme nouveau PDF !');
+            showToast('Image du presse-papiers ouverte comme nouveau PDF !');
             return;
           }
 
@@ -5451,7 +5551,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                 height: h,
               });
               showToast(
-                `📋 Image collée sur la Page ${activePageIndex + 1} (Ctrl+V)`
+                `Image collée sur la Page ${activePageIndex + 1} (Ctrl+V)`
               );
             };
             probe.src = dataUrl;
@@ -5502,7 +5602,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         };
         setAnnotations((prev) => [...prev, cloned]);
         setSelectedAnnotationId(cloned.id);
-        showToast(`📋 Élément collé sur la Page ${activePageIndex + 1}`);
+        showToast(`Élément collé sur la Page ${activePageIndex + 1}`);
         return;
       }
 
@@ -5520,7 +5620,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
           height: h,
           fontSize: 13,
         });
-        showToast(`📋 Texte collé sur la Page ${activePageIndex + 1} (Ctrl+V)`);
+        showToast(`Texte collé sur la Page ${activePageIndex + 1} (Ctrl+V)`);
       }
     };
 
@@ -5562,6 +5662,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
     placeAnnotationOnActivePage,
     pushUndo,
     showToast,
+    t,
   ]);
 
   // Keyboard shortcuts, Spacebar Hand-Pan & Precision Arrow-Key Nudge
@@ -5653,7 +5754,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         const selText = window.getSelection()?.toString().trim() || '';
         if (selText.length > 0) {
           // Let native browser copy proceed uninterrupted
-          showToast('📋 Texte sélectionné copié dans le presse-papiers (Ctrl+C)');
+          showToast('Texte sélectionné copié dans le presse-papiers (Ctrl+C)');
           return;
         }
         if (selectedAnnotationId) {
@@ -5668,7 +5769,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               ?.writeText('__KAONA_ANNOTATION_CLIP__')
               .catch(() => {});
             showToast(
-              '📋 Élément copié — Ctrl+V pour le coller sur n’importe quelle page ou onglet'
+              'Élément copié — Ctrl+V pour le coller sur n’importe quelle page ou onglet'
             );
             return;
           }
@@ -5813,7 +5914,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         if (e.shiftKey && lower === 's') {
           e.preventDefault();
           setActiveTool((prev) => (prev === 'snippet' ? 'select' : 'snippet'));
-          showToast('📌 Tracez un cadre sur la page pour épingler un extrait (Shift+S)');
+          showToast('Tracez un cadre sur la page pour épingler un extrait (Shift+S)');
         } else if (lower === 'v') {
           e.preventDefault();
           setActiveTool('select');
@@ -7037,6 +7138,53 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
           setSettingsModalOpen(true);
         },
       },
+      {
+        id: 'nav-home',
+        title: shellString(language, 'home'),
+        category: shellString(language, 'groupLibrary'),
+        keywords: 'home accueil tools outils',
+        icon: House,
+        onExecute: () => selectLibraryPane('tools'),
+      },
+      ...(hasDesktopLibrary
+        ? [
+            {
+              id: 'nav-files',
+              title: libraryString(language, 'tabFiles'),
+              category: shellString(language, 'groupLibrary'),
+              keywords: 'files fichiers explorer explorateur library bibliotheque',
+              icon: FolderOpen,
+              onExecute: () => selectLibraryPane('files'),
+            },
+          ]
+        : []),
+      {
+        id: 'tool-scan-a4',
+        title: t('welcome.scanA4'),
+        category: shellString(language, 'groupTools'),
+        keywords: 'scan phone smartphone a4 camera',
+        icon: ScanText,
+        onExecute: () => {
+          setSmartStudioTab('smartphone-scan');
+          setSmartStudioOpen(true);
+        },
+      },
+      {
+        id: 'tool-anti-usurpation',
+        title: t('welcome.idWatermark'),
+        category: shellString(language, 'groupTools'),
+        keywords: 'watermark filigrane identity id usurpation',
+        icon: ShieldAlert,
+        onExecute: () => setAntiUsurpationOpen(true),
+      },
+      {
+        id: 'tool-media-compress',
+        title: t('mediaComp.shortTitle'),
+        category: shellString(language, 'groupTools'),
+        keywords: 'compress compresser media image photo video',
+        icon: Minimize2,
+        onExecute: () => setMediaCompressorOpen(true),
+      },
       ...SUPPORTED_LANGUAGES.map((langItem) => ({
         id: `set-lang-${langItem.code}`,
         title: `${langItem.nativeName} — ${langItem.englishName}`,
@@ -7059,6 +7207,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
     language,
     activeOriginFilePath,
     handleCreateBlankTab,
+    selectLibraryPane,
+    hasDesktopLibrary,
     handleLoadSampleContract,
     handleSaveInPlaceOrPrompt,
     handleSaveAsPdf,
@@ -7071,6 +7221,20 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
     leftSidebarCollapsed,
     rightSidebarCollapsed,
   ]);
+
+  // The command list the shortcut host reads (ids, titles, built-in shortcuts, what to run).
+  useEffect(() => {
+    setShortcutCatalog(
+      commandPaletteActions.map((a) => ({
+        id: a.id,
+        title: a.title,
+        category: a.category,
+        shortcut: a.shortcut,
+        disabled: a.disabled,
+        run: a.onExecute,
+      }))
+    );
+  }, [commandPaletteActions]);
 
   const filteredToolsCatalog = useMemo(() => {
     const q = toolsFilterQuery.trim().toLowerCase();
@@ -7133,7 +7297,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
           handleFilesSelected(e.dataTransfer.files, 'replace');
         }
       }}
-      className="k-app-shell relative flex flex-col w-screen overflow-hidden select-none"
+      className={`k-app-shell relative flex flex-col w-screen overflow-hidden select-none${
+        desktopShell ? ' k-app-shell--desk' : ''
+      }`}
     >
       {/* Optional Zero-Banding TPDF Ambient Backdrop (disabled by default in 'solid' mode) */}
       {appearancePrefs.backgroundMode !== 'solid' && ambientDataUrl && (
@@ -7148,6 +7314,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
           <img src={ambientDataUrl} alt="" className="k-ambient-backdrop__img" />
         </div>
       )}
+
+      {roundWindow && <WindowResizeHandles />}
 
       {/* TOP-RIGHT FRAMELESS KAONA WINDOW BAR (.k-winbar — Desktop & Browser Extension) */}
       <div
@@ -7189,7 +7357,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     className="fixed inset-0 z-[85]"
                     onClick={() => setBrowserSourceMenuOpen(false)}
                   />
-                  <div className="k-glass-modal absolute left-1/2 -translate-x-1/2 top-full mt-1.5 z-[90] w-72 rounded-xl border border-white/14 p-1.5 shadow-2xl text-left">
+                  <div className="k-glass-modal k-menu absolute left-1/2 -translate-x-1/2 top-full mt-1.5 z-[90] w-72 rounded-xl border border-white/14 p-1.5 shadow-2xl text-start">
                     <div className="px-2.5 py-1.5 border-b border-white/8 mb-1">
                       <div className="text-[10px] uppercase tracking-wider text-[var(--k-dim)] font-semibold">
                         Document Web intercepté
@@ -7258,7 +7426,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                 </>
               )}
             </div>
-          ) : (
+          ) : desktopShell && pages.length === 0 ? null : (
             <>
               <span>{pages.length > 0 ? metadata.title || 'Kaona Files' : t('app.untitled')}</span>
               {pages.length > 0 && (
@@ -7272,7 +7440,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         </div>
 
         <div className="flex items-center">
-          <div className="k-winbtns">
+          <div className={`k-winbtns${windowControlsStyle ? ` k-winbtns--${windowControlsStyle}` : ''}`}>
             {/* Native Minimize, Maximize/Restore, Close ONLY (Unified Kaona Window Bar) */}
             {window.kaonaDesktop?.isDesktop && (
               <>
@@ -7296,47 +7464,22 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => window.kaonaDesktop?.minimizeWindow()}
-                  className="k-winbtn"
-                  title={t('win.minimize')}
-                >
-                  <svg viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1">
-                    <path d="M0.5 5.5h10" />
-                  </svg>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => window.kaonaDesktop?.toggleMaximizeWindow()}
-                  className="k-winbtn"
-                  title={winState.isMaximized ? t('win.restore') : t('win.maximize')}
-                >
-                  {winState.isMaximized ? (
-                    <svg viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1">
-                      <rect x="0.5" y="2.5" width="8" height="8" />
-                      <path d="M2.5 2.5v-2h8v8h-2" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1">
-                      <rect x="0.5" y="0.5" width="10" height="10" />
-                    </svg>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleRequestWindowClose}
-                  className="k-winbtn k-winbtn--close"
-                  title={t('win.close')}
-                >
-                  <svg viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1">
-                    <path d="m0.5 0.5 10 10" />
-                    <path d="m10.5 0.5-10 10" />
-                  </svg>
-                </button>
               </>
+            )}
+            {windowControlsStyle && (
+              <WindowControls
+                style={windowControlsStyle}
+                isMaximized={winState.isMaximized}
+                labels={{
+                  minimize: t('win.minimize'),
+                  maximize: t('win.maximize'),
+                  restore: t('win.restore'),
+                  close: t('win.close'),
+                }}
+                onMinimize={() => window.kaonaDesktop?.minimizeWindow()}
+                onToggleMaximize={() => window.kaonaDesktop?.toggleMaximizeWindow()}
+                onClose={handleRequestWindowClose}
+              />
             )}
           </div>
         </div>
@@ -7493,8 +7636,144 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
 
       {/* WELCOME HUB WHEN NO DOCUMENT IS OPEN OR WHEN LIBRARY TAB IS ACTIVE */}
       {pages.length === 0 || activeStudioModule === 'library' ? (
-        <div className="relative z-10 flex-1 min-h-0 flex overflow-hidden">
-          {/* DESKTOP UNIFIED LEFT SIDEBAR (Matches Kaona Player & Kaona Capture) */}
+        <div
+          className={`relative z-10 flex-1 min-h-0 flex overflow-hidden${
+            desktopShell
+              ? ` k-gshell${sidebarRail ? ' is-rail' : ''}${
+                  hasDesktopLibrary && libraryPane === 'files' ? ' is-files' : ''
+                }`
+              : ''
+          }`}
+        >
+          {desktopShell ? (
+          <aside
+            className="hidden md:flex k-island k-side"
+            aria-label="Kaona Files"
+            style={{ '--k-side-w': `${shellSideW}px` } as React.CSSProperties}
+          >
+            {!sidebarRail && (
+              <EdgeGrip
+                edge="end"
+                width={shellSideW}
+                min={220}
+                max={360}
+                initial={DEFAULT_LEFT_SIDE_WIDTH}
+                onChange={changeShellSideW}
+              />
+            )}
+            {!sidebarRail && (
+              <div className="brand k-side__brand">
+                <img src="./app-icon.png" alt="" className="brand__logo pointer-events-none" />
+                <span>
+                  Kaona <span className="brand__light">Files</span>
+                </span>
+              </div>
+            )}
+
+            {pages.length > 0 && (
+              <ShellNavItem
+                icon={FileText}
+                label={metadata.title || 'Document'}
+                rail={sidebarRail}
+                onClick={() => setActiveStudioModule('develop')}
+              />
+            )}
+
+            <button
+              type="button"
+              onClick={() => openFileInputRef.current?.click()}
+              data-k-cmd="file-open"
+              className="k-liquid k-liquid--accent k-cta"
+              aria-label={sidebarRail ? t('sidebar.open') : undefined}
+              data-k-tip={sidebarRail ? t('sidebar.open') : t('welcome.openFileDesc')}
+              data-k-tip-side={sidebarRail ? 'end' : undefined}
+              data-k-tip-kbd={sidebarRail ? 'Ctrl O' : undefined}
+            >
+              <FolderOpen aria-hidden="true" />
+              <span className="k-nav__l k-lab">{t('sidebar.open')}</span>
+              <ShortcutKeys value="Ctrl O" className="k-nav__kbd" />
+            </button>
+
+            <nav className="k-nav">
+              <ShellNavGroup label={shellString(language, 'groupLibrary')}>
+                <ShellNavItem
+                  icon={House}
+                  label={shellString(language, 'home')}
+                  rail={sidebarRail}
+                  active={!(hasDesktopLibrary && libraryPane === 'files')}
+                  ariaCurrent={!(hasDesktopLibrary && libraryPane === 'files')}
+                  onClick={() => selectLibraryPane('tools')}
+                  cmd="nav-home"
+                />
+                {hasDesktopLibrary && (
+                  <ShellNavItem
+                    icon={FolderOpen}
+                    label={libraryString(language, 'tabFiles')}
+                    rail={sidebarRail}
+                    active={libraryPane === 'files'}
+                    ariaCurrent={libraryPane === 'files'}
+                    onClick={() => selectLibraryPane('files')}
+                    cmd="nav-files"
+                  />
+                )}
+              </ShellNavGroup>
+              <ShellNavGroup label={shellString(language, 'groupTools')}>
+                <ShellNavItem icon={FilePlus2} label={t('welcome.newBlank')} rail={sidebarRail} onClick={handleCreateBlankTab} cmd="file-new-blank" />
+                <ShellNavItem icon={FilesIcon} label={t('welcome.merge')} rail={sidebarRail} onClick={() => mergeFileInputRef.current?.click()} cmd="file-merge" />
+                <ShellNavItem
+                  icon={ScanText}
+                  label={t('welcome.scanA4')}
+                  rail={sidebarRail}
+                  cmd="tool-scan-a4"
+                  onClick={() => {
+                    setSmartStudioTab('smartphone-scan');
+                    setSmartStudioOpen(true);
+                  }}
+                />
+                <ShellNavItem icon={ShieldAlert} label={t('welcome.idWatermark')} rail={sidebarRail} onClick={() => setAntiUsurpationOpen(true)} cmd="tool-anti-usurpation" />
+                <ShellNavItem icon={Minimize2} label={t('mediaComp.shortTitle')} rail={sidebarRail} onClick={() => setMediaCompressorOpen(true)} cmd="tool-media-compress" />
+              </ShellNavGroup>
+            </nav>
+
+            <div className="k-side__foot">
+              <ShellNavItem
+                icon={Settings}
+                label={t('app.settings')}
+                rail={sidebarRail}
+                active={settingsModalOpen}
+                cmd="app-settings"
+                onClick={() => {
+                  setSettingsInitialSection('app');
+                  setSettingsModalOpen(true);
+                }}
+              />
+              <div className="k-side__tools">
+              <button
+                type="button"
+                onClick={() => setBugReportOpen(true)}
+                className="k-aura k-aura--sm k-aura--icon k-aura--ghost"
+                aria-label={t('bugReport.title')}
+                data-k-tip={t('bugReport.title')}
+                data-k-tip-side={sidebarRail ? 'end' : undefined}
+              >
+                <Bug aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleSidebarRail}
+                className="k-aura k-aura--sm k-aura--icon k-aura--ghost k-fold"
+                aria-label={shellString(language, sidebarRail ? 'expand' : 'collapse')}
+                aria-expanded={!sidebarRail}
+                data-k-tip={shellString(language, sidebarRail ? 'expand' : 'collapse')}
+                data-k-tip-kbd="Ctrl B"
+                data-k-tip-side={sidebarRail ? 'end' : undefined}
+              >
+                <PanelLeft aria-hidden="true" />
+              </button>
+              </div>
+            </div>
+          </aside>
+          ) : (
           <aside className="hidden md:flex k-glass-side border-r w-[var(--k-side-w)] flex-col shrink-0 pt-2">
             <div className="px-3.5 pt-1 pb-2">
               <div className="brand px-1 pb-2">
@@ -7525,14 +7804,12 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               <button
                 type="button"
                 onClick={() => openFileInputRef.current?.click()}
-                className="k-btn k-btn--soft w-full justify-start py-2 px-3"
+                className="k-btn k-btn k-btn--icon--soft w-full justify-start py-2 px-3"
                 title={t('welcome.openFileDesc')}
               >
                 <FolderOpen className="h-4 w-4 text-[var(--k-accent)]" />
                 <span className="truncate">{t('sidebar.open')}…</span>
-                <kbd className="ml-auto text-[10px] font-mono text-white/40 bg-black/30 px-1.5 py-0.5 rounded">
-                  Ctrl+O
-                </kbd>
+                <ShortcutKeys value="Ctrl+O" className="ms-auto" />
               </button>
 
               <button
@@ -7603,7 +7880,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               <button
                 type="button"
                 onClick={() => setBugReportOpen(true)}
-                className="k-btn py-2 px-2.5 text-xs shrink-0 text-white/75 hover:text-amber-200"
+                className="k-btn k-btn--icon py-2 px-2.5 text-xs shrink-0 text-white/75 hover:text-amber-200"
                 title={t('bugReport.title')}
                 aria-label={t('bugReport.title')}
               >
@@ -7611,13 +7888,25 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               </button>
             </div>
           </aside>
+          )}
 
           <div
-            style={{
-              paddingTop: 'calc(var(--k-safe-top, 0px) + var(--k-winbar-h, 0px) + 4px)',
-            }}
-            className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden"
+            style={
+              desktopShell
+                ? undefined
+                : { paddingTop: 'calc(var(--k-safe-top, 0px) + var(--k-winbar-h, 0px) + 4px)' }
+            }
+            className={`flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden${desktopShell ? ' k-island k-main' : ''}`}
           >
+            {desktopShell && sidebarRail && (
+              <div className="brand k-main__brand">
+                <img src="./app-icon.png" alt="" className="brand__logo pointer-events-none" />
+                <span>
+                  Kaona <span className="brand__light">Files</span>
+                </span>
+              </div>
+            )}
+
             {/* Native iOS / Android top bar: the suite wordmark (.brand), Settings live in the tab bar */}
             <div className="flex md:hidden items-center justify-between px-4 pt-1 pb-2 shrink-0 min-h-[40px]">
               <div className="brand brand--bar">
@@ -7641,29 +7930,27 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               </div>
             </div>
 
-            {hasDesktopLibrary && (
-              <div className="hidden md:flex items-center gap-1 px-4 pt-1 pb-2 shrink-0" role="tablist">
-                {(['files', 'tools'] as const).map((pane) => (
-                  <button
-                    key={pane}
-                    type="button"
-                    role="tab"
-                    aria-selected={libraryPane === pane}
-                    onClick={() => selectLibraryPane(pane)}
-                    className={`rounded-lg px-3 py-1 text-xs font-medium border transition-colors ${
-                      libraryPane === pane
-                        ? 'border-[var(--k-accent)]/40 text-white font-semibold bg-white/[0.06]'
-                        : 'bg-black/30 border-white/10 text-[var(--k-muted)] hover:text-white hover:bg-white/8'
-                    }`}
-                  >
-                    {libraryString(language, pane === 'files' ? 'tabFiles' : 'tabHome')}
-                  </button>
-                ))}
+            {hasDesktopLibrary && !desktopShell && (
+              <div className="hidden md:flex px-4 pt-1 pb-2 shrink-0">
+                <div className="k-seg k-seg--sm" role="radiogroup">
+                  <span className="k-seg__th" />
+                  {(['files', 'tools'] as const).map((pane) => (
+                    <button
+                      key={pane}
+                      type="button"
+                      role="radio"
+                      aria-checked={libraryPane === pane}
+                      onClick={() => selectLibraryPane(pane)}
+                    >
+                      <span className="k-lab">{libraryString(language, pane === 'files' ? 'tabFiles' : 'tabHome')}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
             {hasDesktopLibrary && libraryPane === 'files' ? (
-              <div className="hidden md:flex flex-1 min-h-0 border-t border-white/8">
+              <div className={`hidden md:flex flex-1 min-h-0${desktopShell ? '' : ' border-t border-white/8'}`}>
                 <LibraryExplorer onOpenPath={handleOpenLibraryPath} onOpenPayload={handleOpenLibraryPayload} showToast={showToast} />
               </div>
             ) : null}
@@ -7772,6 +8059,11 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   setSettingsInitialSection('app');
                   setSettingsModalOpen(true);
                 }}
+                desktopShell={desktopShell && !isMobileViewport}
+                selectedRecentId={desktopShell && !isMobileViewport ? selectedRecent?.id ?? null : null}
+                onSelectRecent={
+                  desktopShell && !isMobileViewport ? (entry) => setSelectedRecentId(entry.id) : undefined
+                }
               />
               )}
             </div>
@@ -7787,6 +8079,24 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               />
             )}
           </div>
+
+          {/* Home: the recent document picked in the list. The Files explorer has its own preview. */}
+          {desktopShell && !isMobileViewport && !(hasDesktopLibrary && libraryPane === 'files') && selectedRecent && (
+            <DocDetailsPanel
+              entry={selectedRecent}
+              coverDataUrl={selectedRecentCover}
+              language={language}
+              localeBcp47={localeBcp47}
+              onOpen={(entry) => void handleReopenRecentDoc(entry)}
+              onSign={(entry) => {
+                void handleReopenRecentDoc(entry).then(() => {
+                  setSigModalCategory('signature');
+                  setSigModalOpen(true);
+                });
+              }}
+              onCompress={() => setMediaCompressorOpen(true)}
+            />
+          )}
         </div>
       ) : (
         <div className="relative z-10 flex-1 min-h-0 flex overflow-hidden">
@@ -7842,14 +8152,12 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                 <button
                   type="button"
                   onClick={() => openNewTabInputRef.current?.click()}
-                  className="k-btn k-btn--soft w-full justify-start py-2 px-3"
+                  className="k-btn k-btn k-btn--icon--soft w-full justify-start py-2 px-3"
                   title={t('welcome.openFileDesc')}
                 >
                   <FolderOpen className="h-4 w-4" />
                   <span className="truncate">{t('sidebar.open')}…</span>
-                  <kbd className="ml-auto text-[10px] font-mono text-white/40 bg-black/30 px-1.5 py-0.5 rounded">
-                    Ctrl+O
-                  </kbd>
+                  <ShortcutKeys value="Ctrl+O" className="ms-auto" />
                 </button>
 
                 <div className="grid grid-cols-2 gap-1.5">
@@ -7888,7 +8196,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         : 'text-[var(--k-dim)] hover:text-white'
                     }`}
                   >
-                    Pages ({pages.length})
+                    {V('pagesTab', { count: pages.length })}
                   </button>
                   <button
                     type="button"
@@ -7912,7 +8220,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     }`}
                     title="Notes Post-it, surlignages et commentaires de relecture"
                   >
-                    Notes ({reviewAnnotations.length})
+                    {V('notesTab', { count: reviewAnnotations.length })}
                   </button>
                 </div>
 
@@ -8055,7 +8363,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                           onClick={() => {
                             navigateToPage(bm.pageIndex);
                           }}
-                          style={{ marginLeft: `${bm.level * 10}px` }}
+                          style={{ marginInlineStart: `${bm.level * 10}px` }}
                           className={`k-glass-card group flex items-center justify-between px-3 py-2 text-xs cursor-pointer transition ${
                             isCurrent
                               ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.15)]'
@@ -8212,7 +8520,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   <button
                     type="button"
                     onClick={() => setBugReportOpen(true)}
-                    className="k-btn py-2 px-2.5 text-xs shrink-0 text-white/75 hover:text-amber-200"
+                    className="k-btn k-btn--icon py-2 px-2.5 text-xs shrink-0 text-white/75 hover:text-amber-200"
                     title={t('bugReport.title')}
                     aria-label={t('bugReport.title')}
                   >
@@ -8272,7 +8580,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                       title="Retour à la bibliothèque"
                       aria-label="Retour"
                     >
-                      <ArrowLeft className="h-4 w-4" />
+                      <ArrowLeft className="rtl-flip h-4 w-4" />
                     </button>
 
                     <img
@@ -8350,7 +8658,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                       <button
                         type="button"
                         onClick={() => setLeftSidebarCollapsed(false)}
-                        className="k-btn py-1 px-2 text-[11px] shrink-0 mr-1"
+                        className="k-btn k-btn--icon py-1 px-2 text-[11px] shrink-0 mr-1"
                         title="Afficher le panneau gauche ([)"
                       >
                         <PanelLeftOpen className="h-3.5 w-3.5 text-[var(--k-accent)]" />
@@ -8367,10 +8675,10 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                           ? 'border-[var(--k-accent)]/40 text-white font-semibold'
                           : 'bg-black/30 border-white/10 text-[var(--k-muted)] hover:text-white hover:bg-white/8'
                       }`}
-                      title={t('studio.library')}
+                      title={`${t('studio.library')} (${libraryEntries.length})`}
+                      aria-label={`${t('studio.library')} (${libraryEntries.length})`}
                     >
                       <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--k-accent)]" />
-                      <span>{t('studio.library')} ({libraryEntries.length})</span>
                     </button>
 
                     {tabs.map((tb) => {
@@ -8406,7 +8714,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                               isActive ? 'text-[var(--k-accent)]' : 'text-white/40'
                             }`}
                           />
-                          <span className="truncate max-w-[135px]">{tb.title}</span>
+                          <span className="truncate max-w-[220px]">{tb.title}</span>
                           {isTabDirty && (
                             <span
                               className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 shadow-[0_0_6px_rgba(251,191,36,0.85)]"
@@ -8431,7 +8739,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     <button
                       type="button"
                       onClick={() => openNewTabInputRef.current?.click()}
-                      className="k-btn py-1 px-2 text-[11px] shrink-0"
+                      className="k-btn k-btn--icon py-1 px-2 text-[11px] shrink-0"
                       title={t('tabs.openFileTitle')}
                     >
                       <Plus className="h-3 w-3" />
@@ -8458,7 +8766,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         onClick={handleUndo}
                         disabled={undoStack.length === 0}
                         title={t('view.undo')}
-                        className="k-btn py-1 px-1.5"
+                        className="k-btn k-btn--icon py-1 px-1.5"
                       >
                         <Undo2 className="h-3.5 w-3.5" />
                       </button>
@@ -8467,7 +8775,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         onClick={handleRedo}
                         disabled={redoStack.length === 0}
                         title={t('view.redo')}
-                        className="k-btn py-1 px-1.5"
+                        className="k-btn k-btn--icon py-1 px-1.5"
                       >
                         <Redo2 className="h-3.5 w-3.5" />
                       </button>
@@ -8492,7 +8800,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         className="p-0.5 text-white/60 hover:text-white disabled:opacity-25"
                         title="Page précédente"
                       >
-                        <ChevronLeft className="h-3.5 w-3.5" />
+                        <ChevronLeft className="rtl-flip h-3.5 w-3.5" />
                       </button>
                       <span className="text-[11px] font-medium text-white/90 px-1 font-mono">
                         {spreadTwoPageMode && activeSpreadRow.length === 2
@@ -8517,7 +8825,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         className="p-0.5 text-white/60 hover:text-white disabled:opacity-25"
                         title="Page suivante"
                       >
-                        <ChevronRight className="h-3.5 w-3.5" />
+                        <ChevronRight className="rtl-flip h-3.5 w-3.5" />
                       </button>
                     </div>
 
@@ -8587,10 +8895,10 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                       className={`k-btn py-1 px-2 text-[11px] ${
                         printModalOpen ? 'is-active' : ''
                       }`}
-                      title="Aperçu avant impression & Impression système (Ctrl+P)"
+                      title={`${t('tb.print')} (Ctrl+P)`}
+                      aria-label={t('tb.print')}
                     >
                       <Printer className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-                      <span className="hidden xl:inline">{t('tb.print')}</span>
                     </button>
 
                     <button
@@ -8599,9 +8907,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                       disabled={pages.length === 0}
                       className="k-btn py-1 px-2 text-[11px]"
                       title="Mode Lecture Zen sans distraction (F11)"
+                      aria-label="Zen"
                     >
                       <BookMarked className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-                      <span className="hidden xl:inline">Zen</span>
                     </button>
 
                     {/* Categorized Pro Studios Dropdown */}
@@ -8612,13 +8920,15 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                           e.stopPropagation();
                           setProStudiosMenuOpen((v) => !v);
                         }}
-                        className={`k-btn k-btn--soft py-1 px-2.5 text-[11px] ${
+                        className={`k-btn k-btn k-btn--icon--soft py-1 px-2.5 text-[11px] ${
                           proStudiosMenuOpen ? 'is-active' : ''
                         }`}
-                        title="Ouvrir les Ateliers Pro (OCR Cherchable, Word/ODT, PPTX/Vidéo, Audit IA, Batch, RGPD, QR Mobile…)"
+                        title={t('tb.workshops')}
+                        aria-label={t('tb.workshops')}
+                        aria-haspopup="menu"
+                        aria-expanded={proStudiosMenuOpen}
                       >
                         <Sparkles className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-                        <span>{t('tb.workshops')}</span>
                         <ChevronDown className="h-3 w-3 opacity-70" />
                       </button>
 
@@ -8638,7 +8948,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 setProStudiosMenuOpen(false);
                                 setSearchableOcrOpen(true);
                               }}
-                              className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs bg-[rgba(var(--k-accent-rgb),0.11)] hover:bg-[rgba(var(--k-accent-rgb),0.18)] border border-[var(--k-accent)]/30 text-white transition"
+                              className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-start text-xs bg-[rgba(var(--k-accent-rgb),0.11)] hover:bg-[rgba(var(--k-accent-rgb),0.18)] border border-[var(--k-accent)]/30 text-white transition"
                             >
                               <span className="flex items-center gap-2 font-medium">
                                 <ScanText className="h-3.5 w-3.5 text-[var(--k-accent)]" />
@@ -8657,7 +8967,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                   setProStudiosMenuOpen(false);
                                   setAiAuditOpen(true);
                                 }}
-                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                               >
                                 <Cpu className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                                 <span className="truncate">Audit IA &amp; Synthèse</span>
@@ -8668,7 +8978,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                   setProStudiosMenuOpen(false);
                                   setAutoRedactOpen(true);
                                 }}
-                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                               >
                                 <Shield className="h-3.5 w-3.5 text-rose-400 shrink-0" />
                                 <span className="truncate">Auto-RGPD</span>
@@ -8679,7 +8989,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                   setProStudiosMenuOpen(false);
                                   setAntiUsurpationOpen(true);
                                 }}
-                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                               >
                                 <ShieldAlert className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                                 <span className="truncate">{t('welcome.idWatermark')}</span>
@@ -8690,7 +9000,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                   setProStudiosMenuOpen(false);
                                   setInvoiceAccountingOpen(true);
                                 }}
-                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                               >
                                 <Receipt className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                                 <span className="truncate">Factures &amp; Compta</span>
@@ -8701,7 +9011,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                   setProStudiosMenuOpen(false);
                                   setMediaCompressorOpen(true);
                                 }}
-                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                               >
                                 <Minimize2 className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                                 <span className="truncate">{t('mediaComp.shortTitle')}</span>
@@ -8721,7 +9031,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 setProStudiosMenuOpen(false);
                                 setOfficeExportOpen(true);
                               }}
-                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                             >
                               <FileOutput className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                               <span className="truncate">Word / LibreOffice</span>
@@ -8733,7 +9043,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 setPresExportTab('pptx');
                                 setPresExportOpen(true);
                               }}
-                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                             >
                               <Film className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                               <span className="truncate">PPTX / Vidéo</span>
@@ -8744,7 +9054,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 setProStudiosMenuOpen(false);
                                 setPresentationDecorOpen(true);
                               }}
-                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                             >
                               <Presentation className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                               <span className="truncate">Présentations &amp; Décor</span>
@@ -8755,7 +9065,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 setProStudiosMenuOpen(false);
                                 setPresentationStageOpen(true);
                               }}
-                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                             >
                               <Maximize2 className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                               <span className="truncate">Scène Réunion (F5)</span>
@@ -8774,7 +9084,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 setProStudiosMenuOpen(false);
                                 setAutoParapheurOpen(true);
                               }}
-                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                             >
                               <Stamp className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                               <span className="truncate">Parapheur Auto</span>
@@ -8786,7 +9096,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 setFormsSignersTab('multi-signer');
                                 setFormsSignersOpen(true);
                               }}
-                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                             >
                               <Users className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                               <span className="truncate">Multi-Signataires</span>
@@ -8797,7 +9107,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 setProStudiosMenuOpen(false);
                                 setBatchStudioOpen(true);
                               }}
-                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                             >
                               <Layers className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                               <span className="truncate">Batch Studio</span>
@@ -8809,7 +9119,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                   setProStudiosMenuOpen(false);
                                   setQrBridgeOpen(true);
                                 }}
-                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                               >
                                 <Smartphone className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                                 <span className="truncate">{t('welcome.qrBridgeShort')}</span>
@@ -8821,7 +9131,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 setProStudiosMenuOpen(false);
                                 setVoiceReaderOpen((prev) => !prev);
                               }}
-                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                             >
                               <Volume2 className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                               <span className="truncate">{t('app.voiceReader')}</span>
@@ -8835,7 +9145,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 );
                                 setEnterpriseModalOpen(true);
                               }}
-                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
+                              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[11.5px] bg-black/25 hover:bg-white/10 text-white/85 hover:text-white border border-white/6 transition"
                             >
                               <ShieldCheck className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                               <span className="truncate">
@@ -8902,7 +9212,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   <button
                     type="button"
                     onClick={() => openNewTabInputRef.current?.click()}
-                    className="k-btn py-1 px-2 rounded-full text-[11px] shrink-0"
+                    className="k-btn k-btn--icon py-1 px-2 rounded-full text-[11px] shrink-0"
                     title={t('tabs.openFileTitle')}
                   >
                     <Plus className="h-3 w-3" />
@@ -8914,8 +9224,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
 
             {/* DESKTOP ROW 2: SINGLE-LINE THEMATIC STUDIO TOOLBAR (HIDDEN ON MOBILE — MOBILE USES BOTTOM SHEETS) */}
             {!zenMode && (
-              <div className="hidden md:flex k-glass-bar mx-4 mb-2 px-2.5 py-1 rounded-xl border items-center gap-1 shrink-0 overflow-x-auto no-scrollbar whitespace-nowrap">
-                <div className="flex items-center gap-1 shrink-0">
+              <div className="hidden md:flex k-glass-bar mx-4 mb-2 px-2.5 py-1 rounded-xl border items-center gap-1 shrink-0 min-w-0 flex-wrap">
+                <div className="flex flex-wrap items-center gap-1 min-w-0">
                   {/* 4 Thematic Mode Pills */}
                   <div className="flex items-center rounded-lg bg-black/35 p-0.5 border border-white/10 mr-1">
                     {(
@@ -8990,9 +9300,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 ? 'bg-white/12 text-white'
                                 : 'text-[var(--k-dim)] hover:text-white'
                             }`}
-                            title="Défilement vertical continu"
+                            title={V('continuousTip')}
                           >
-                            Continu
+                            {V('continuous')}
                           </button>
                           <button
                             type="button"
@@ -9005,9 +9315,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                                 ? 'bg-white/12 text-white'
                                 : 'text-[var(--k-dim)] hover:text-white'
                             }`}
-                            title="Affichage page par page"
+                            title={V('onePageTip')}
                           >
-                            1 Page
+                            {V('onePage')}
                           </button>
                           <button
                             type="button"
@@ -9020,7 +9330,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                             title="Vue Double Page Côte à Côte (Mode Livre / Magazine / EPUB / CBZ)"
                           >
                             <Columns2 className="h-3 w-3" />
-                            <span>Livre 2p</span>
+                            <span>{V('twoPages')}</span>
                           </button>
                         </div>
                       )}
@@ -9065,9 +9375,12 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                       >
                         <Moon className="h-3.5 w-3.5" />
                         <span>
-                          {PAGE_VISUAL_THEMES.find(
-                            (th) => th.id === readingComfortMode
-                          )?.shortLabel || t('tool.pageTheme')}
+                          {themeShortLabel(
+                            language,
+                            readingComfortMode,
+                            PAGE_VISUAL_THEMES.find((th) => th.id === readingComfortMode)?.shortLabel ||
+                              t('tool.pageTheme')
+                          )}
                         </span>
                       </button>
 
@@ -9123,10 +9436,10 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         type="button"
                         onClick={() => setSplitViewOpen((v) => !v)}
                         className={`k-toolbtn ${splitViewOpen ? 'is-active' : ''}`}
-                        title="Vue scindée côte à côte — consulter une annexe ou un second onglet en parallèle (Ctrl+\)"
+                        title={V('splitTip')}
                       >
                         <SplitSquareHorizontal className="h-3.5 w-3.5" />
-                        <span>Vue scindée</span>
+                        <span>{V('splitView')}</span>
                       </button>
 
                       <button
@@ -9142,7 +9455,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         title="Capturer et épingler un extrait flottant HD + texte/OCR (Shift+S)"
                       >
                         <Pin className="h-3.5 w-3.5" />
-                        <span>Extrait</span>
+                        <span>{V('excerpt')}</span>
                         {pinnedSnippets.length > 0 && (
                           <span className="rounded-full bg-[var(--k-accent)] px-1.5 py-0 text-[9.5px] font-bold text-black">
                             {pinnedSnippets.length}
@@ -9344,7 +9657,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         title="Capturer et épingler un extrait flottant HD + texte/OCR (Shift+S)"
                       >
                         <Pin className="h-3.5 w-3.5" />
-                        <span>Extrait</span>
+                        <span>{V('excerpt')}</span>
                       </button>
                     </>
                   )}
@@ -9735,7 +10048,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                           handleSelectVisualTheme(th.id);
                           setThemeMenuOpen(false);
                         }}
-                        className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition border ${
+                        className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-start transition border ${
                           isSelected
                             ? 'bg-[rgba(var(--k-accent-rgb),0.14)] border-[var(--k-accent)]/50 text-white'
                             : 'bg-black/25 border-white/6 text-white/80 hover:bg-white/8 hover:text-white'
@@ -9785,7 +10098,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     type="button"
                     onClick={handleUndo}
                     disabled={undoStack.length === 0}
-                    className="k-btn py-1 px-2 text-[11px]"
+                    className="k-btn k-btn--icon py-1 px-2 text-[11px]"
                     title={t('view.undo')}
                   >
                     <Undo2 className="h-3 w-3" />
@@ -9900,7 +10213,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                             }}
                             className="h-2.5 w-2.5 rounded-full border shrink-0"
                           />
-                          <span>{th.shortLabel}</span>
+                          <span>{themeShortLabel(language, th.id, th.shortLabel)}</span>
                         </button>
                       );
                     })}
@@ -9909,11 +10222,14 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
 
                 {/* Font Size, Page Orientation, Live Edit & Windows File Association */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <div className="flex rounded-lg bg-black/30 p-0.5 border border-white/8">
+                  <div className="k-seg k-seg--sm" role="radiogroup">
+                    <span className="k-seg__th" />
                     {(['compact', 'normal', 'large'] as const).map((sz) => (
                       <button
                         key={sz}
                         type="button"
+                        role="radio"
+                        aria-checked={(markdownSource.fontScale || 'normal') === sz}
                         onClick={() =>
                           handleUpdateMarkdownPresentation(
                             readingComfortMode,
@@ -9921,14 +10237,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                             markdownSource.orientation || 'portrait'
                           )
                         }
-                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
-                          (markdownSource.fontScale || 'normal') === sz
-                            ? 'bg-white/12 text-[var(--k-accent)]'
-                            : 'text-[var(--k-dim)] hover:text-white'
-                        }`}
                         title="Ajuster la taille de police du Markdown"
                       >
-                        {sz === 'compact' ? 'A-' : sz === 'normal' ? 'A' : 'A+'}
+                        <span className="k-lab">{sz === 'compact' ? 'A-' : sz === 'normal' ? 'A' : 'A+'}</span>
                       </button>
                     ))}
                   </div>
@@ -10203,7 +10514,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   <button
                     type="button"
                     onClick={() => setActiveTool('select')}
-                    className="k-btn k-btn--ghost p-1"
+                    className="k-btn k-btn k-btn--icon--ghost p-1"
                     title="Quitter le mode surligneur"
                   >
                     <XIcon className="h-3.5 w-3.5" />
@@ -10279,7 +10590,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                 <button
                   type="button"
                   onClick={() => setActiveTool('select')}
-                  className="k-btn k-btn--ghost p-1"
+                  className="k-btn k-btn k-btn--icon--ghost p-1"
                   title="Quitter le mode Gomme Magique"
                 >
                   <XIcon className="h-3.5 w-3.5" />
@@ -10437,7 +10748,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   <button
                     type="button"
                     onClick={() => setActiveTool('select')}
-                    className="k-btn k-btn--ghost p-1"
+                    className="k-btn k-btn k-btn--icon--ghost p-1"
                     title="Quitter le mode traducteur"
                   >
                     <XIcon className="h-3.5 w-3.5" />
@@ -10518,7 +10829,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         }}
                         className="p-0.5 text-white/70 hover:text-white"
                       >
-                        <ChevronLeft className="h-3.5 w-3.5" />
+                        <ChevronLeft className="rtl-flip h-3.5 w-3.5" />
                       </button>
                       <span className="font-mono text-[11px] text-[var(--k-accent)] px-1">
                         {activeMatchIdx + 1}/{searchMatches.length}
@@ -10532,7 +10843,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                         }}
                         className="p-0.5 text-white/70 hover:text-white"
                       >
-                        <ChevronRight className="h-3.5 w-3.5" />
+                        <ChevronRight className="rtl-flip h-3.5 w-3.5" />
                       </button>
                     </div>
 
@@ -10562,7 +10873,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     setSearchOpen(false);
                     setSearchMatches([]);
                   }}
-                  className="k-btn k-btn--ghost p-1"
+                  className="k-btn k-btn k-btn--icon--ghost p-1"
                   title="Fermer la recherche"
                 >
                   <XIcon className="h-3.5 w-3.5" />
@@ -11168,7 +11479,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     className="p-0.5 text-white/70 hover:text-white disabled:opacity-25"
                     title="Page précédente"
                   >
-                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <ChevronLeft className="rtl-flip h-3.5 w-3.5" />
                   </button>
                   <span className="font-mono text-[11px] text-white/95 px-1">
                     {spreadTwoPageMode && activeSpreadRow.length === 2
@@ -11193,7 +11504,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     className="p-0.5 text-white/70 hover:text-white disabled:opacity-25"
                     title="Page suivante"
                   >
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="rtl-flip h-3.5 w-3.5" />
                   </button>
                 </div>
 
@@ -11208,7 +11519,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     title="Basculer entre 1 Page et Vue Livre 2 Pages côte à côte"
                   >
                     <Columns2 className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-                    <span>{spreadTwoPageMode ? 'Livre 2p' : '1 Page'}</span>
+                    <span>{spreadTwoPageMode ? V('twoPages') : V('onePage')}</span>
                   </button>
                 )}
 
@@ -11231,8 +11542,11 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                 >
                   <Moon className="h-3.5 w-3.5 text-[var(--k-accent)]" />
                   <span>
-                    {PAGE_VISUAL_THEMES.find((th) => th.id === readingComfortMode)
-                      ?.shortLabel || 'Thème'}
+                    {themeShortLabel(
+                      language,
+                      readingComfortMode,
+                      PAGE_VISUAL_THEMES.find((th) => th.id === readingComfortMode)?.shortLabel || t('tool.pageTheme')
+                    )}
                   </span>
                 </button>
 
@@ -11734,7 +12048,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                               key={item.id}
                               type="button"
                               onClick={item.onRun}
-                              className={`k-glass-card w-full flex items-start gap-2.5 p-2.5 text-left transition ${
+                              className={`k-glass-card w-full flex items-start gap-2.5 p-2.5 text-start transition ${
                                 item.active
                                   ? 'border-[var(--k-accent)]/60 bg-[rgba(var(--k-accent-rgb),0.1)]'
                                   : ''
@@ -11768,7 +12082,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   <label className="block text-[10.5px] font-semibold uppercase tracking-widest text-[var(--k-dim)]">
                     {t('export.format')}
                   </label>
-                  <div className="grid grid-cols-4 gap-1">
+                  <div className="k-seg k-seg--sm k-seg--fill uppercase" role="radiogroup">
+<span className="k-seg__th" />
                     {(['pdf', 'png', 'jpeg', 'webp'] as ExportFormat[]).map(
                       (fmt) => (
                         <button
@@ -11779,12 +12094,11 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                             setExportSettings(next);
                             persistAppSettings({ exportSettings: next });
                           }}
-                          className={`k-btn py-1.5 text-[11px] uppercase justify-center ${
-                            exportSettings.format === fmt ? 'is-active' : ''
-                          }`}
+                          role="radio"
+ aria-checked={exportSettings.format === fmt}
                         >
-                          {fmt}
-                        </button>
+<span className="k-lab">{fmt}</span>
+</button>
                       )
                     )}
                   </div>
@@ -11816,7 +12130,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                             setExportSettings(next);
                             persistAppSettings({ exportSettings: next });
                           }}
-                          className={`k-glass-card p-2 text-left ${
+                          className={`k-glass-card p-2 text-start ${
                             exportSettings.compressionPreset === pr.id
                               ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.12)]'
                               : ''
@@ -11953,7 +12267,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                 setSettingsInitialSection('export');
                 setSettingsModalOpen(true);
               }}
-              className="k-glass-card w-full p-2.5 flex items-center justify-between text-left hover:border-[var(--k-accent)]/60"
+              className="k-glass-card w-full p-2.5 flex items-center justify-between text-start hover:border-[var(--k-accent)]/60"
             >
               <div className="min-w-0 pr-2">
                 <div className="text-[10px] uppercase tracking-wider text-[var(--k-dim)] font-semibold">
@@ -11995,6 +12309,8 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         </div>
       )}
 
+      <ShortcutsHost language={language} />
+
       {/* UNIVERSAL COMMAND PALETTE MODAL (Ctrl+K) */}
       {commandPaletteOpen && (
         <Suspense fallback={null}>
@@ -12023,7 +12339,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               <button
                 type="button"
                 onClick={() => setShortcutsOpen(false)}
-                className="k-btn k-btn--ghost p-1"
+                className="k-btn k-btn k-btn--icon--ghost p-1"
               >
                 <XIcon className="h-4 w-4" />
               </button>
@@ -12055,9 +12371,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   className="flex items-center justify-between gap-3 py-1.5 border-b border-white/5"
                 >
                   <span className="text-[var(--k-muted)] truncate">{desc}</span>
-                  <kbd className="font-mono text-[10.5px] bg-white/10 px-2 py-0.5 rounded text-[var(--k-accent)] shrink-0">
-                    {k}
-                  </kbd>
+                  <ShortcutKeys value={k} className="shrink-0" />
                 </div>
               ))}
             </div>
@@ -12102,7 +12416,6 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
           const resetCustom: AppearancePreferences = {
             ...appearancePrefs,
             customBgColor: null,
-            customAccentColor: null,
           };
           setTheme(nextTheme);
           setAppearancePrefs(resetCustom);
@@ -12341,7 +12654,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         onActivateEyedropperTool={() => {
           setActiveTool('eyedropper');
           showToast(
-            '🎨 Pipette activée — cliquez sur une couleur ou un texte du PDF pour l’analyser'
+            'Pipette activée — cliquez sur une couleur ou un texte du PDF pour l’analyser'
           );
         }}
         onReplaceCurrentPageWithPdfBytes={handleReplaceCurrentPageWithPdfBytes}
@@ -12352,9 +12665,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
           persistAppSettings({ exportSettings: next });
           showToast(
             mode === 'eco-ink'
-              ? '🌱 Mode Impression Économie d’Encre (-45% toner) activé'
+              ? 'Mode Impression Économie d’Encre (-45% toner) activé'
               : mode === 'bw-1bit'
-              ? '⬛ Mode Noir & Blanc Pur 1-bit activé'
+              ? 'Mode Noir & Blanc Pur 1-bit activé'
               : `Filtre couleur : ${mode}`
           );
         }}
@@ -12861,7 +13174,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   setContextMenu(null);
                   placeAnnotationOnActivePage('sticky-note', nx, ny, undefined, pIdx);
                 }}
-                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10 hover:text-white transition"
+                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-white/90 hover:bg-white/10 hover:text-white transition"
               >
                 <MessageSquarePlus className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                 <span>Ajouter une note post-it ici</span>
@@ -12876,7 +13189,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   setContextMenu(null);
                   placeAnnotationOnActivePage('text', nx, ny, undefined, pIdx);
                 }}
-                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10 hover:text-white transition"
+                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-white/90 hover:bg-white/10 hover:text-white transition"
               >
                 <Type className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                 <span>Ajouter une zone de texte ici</span>
@@ -12907,7 +13220,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     setSigModalOpen(true);
                   }
                 }}
-                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10 hover:text-white transition"
+                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-white/90 hover:bg-white/10 hover:text-white transition"
               >
                 <PenTool className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                 <span>Apposer ma signature ici</span>
@@ -12921,7 +13234,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   setActivePageIndex(pIdx);
                   setActiveTool('edit-pdf-text');
                 }}
-                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10 hover:text-white transition"
+                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-white/90 hover:bg-white/10 hover:text-white transition"
               >
                 <FilePenLine className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
                 <span>Modifier le texte natif (E)</span>
@@ -12939,7 +13252,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               setActivePageIndex(pIdx);
               setSearchableOcrOpen(true);
             }}
-            className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10 hover:text-white transition"
+            className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-white/90 hover:bg-white/10 hover:text-white transition"
           >
             <ScanText className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
             <span>Rendre cherchable par OCR…</span>
@@ -12952,7 +13265,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               setContextMenu(null);
               handleRotatePage(pIdx);
             }}
-            className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10 hover:text-white transition"
+            className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-white/90 hover:bg-white/10 hover:text-white transition"
           >
             <RotateCw className="h-3.5 w-3.5 text-white/70 shrink-0" />
             <span>Pivoter la page de 90°</span>
@@ -12965,7 +13278,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               setContextMenu(null);
               handleClonePage(pIdx);
             }}
-            className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10 hover:text-white transition"
+            className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-white/90 hover:bg-white/10 hover:text-white transition"
           >
             <Copy className="h-3.5 w-3.5 text-white/70 shrink-0" />
             <span>Dupliquer la page</span>
@@ -12978,7 +13291,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
               setContextMenu(null);
               handleInsertBlankPage(pIdx + 1);
             }}
-            className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10 hover:text-white transition"
+            className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-white/90 hover:bg-white/10 hover:text-white transition"
           >
             <Plus className="h-3.5 w-3.5 text-white/70 shrink-0" />
             <span>Insérer une page vierge après</span>
@@ -12991,7 +13304,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                 setContextMenu(null);
                 setSpreadTwoPageMode((v) => !v);
               }}
-              className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10 hover:text-white transition"
+              className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-white/90 hover:bg-white/10 hover:text-white transition"
             >
               <Columns2 className="h-3.5 w-3.5 text-white/70 shrink-0" />
               <span>
@@ -13010,7 +13323,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   setContextMenu(null);
                   handleDeletePage(pIdx);
                 }}
-                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-rose-300 hover:bg-rose-500/15 transition"
+                className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-rose-300 hover:bg-rose-500/15 transition"
               >
                 <Trash2 className="h-3.5 w-3.5 shrink-0" />
                 <span>Supprimer cette page</span>
@@ -13197,7 +13510,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                           disabled={activePageIndex === 0}
                           className="p-1 text-white/80 disabled:opacity-25"
                         >
-                          <ChevronLeft className="h-4 w-4" />
+                          <ChevronLeft className="rtl-flip h-4 w-4" />
                         </button>
                         <span className="text-xs font-mono font-semibold text-white">
                           {activePageIndex + 1} / {pages.length}
@@ -13208,7 +13521,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                           disabled={activePageIndex >= pages.length - 1}
                           className="p-1 text-white/80 disabled:opacity-25"
                         >
-                          <ChevronRight className="h-4 w-4" />
+                          <ChevronRight className="rtl-flip h-4 w-4" />
                         </button>
                       </div>
 
@@ -13365,7 +13678,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                           type="button"
                           onClick={handleUndo}
                           disabled={undoStack.length === 0}
-                          className="k-btn py-1 px-2 text-[11px]"
+                          className="k-btn k-btn--icon py-1 px-2 text-[11px]"
                         >
                           <Undo2 className="h-3 w-3" />
                         </button>
@@ -13373,7 +13686,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                           type="button"
                           onClick={handleRedo}
                           disabled={redoStack.length === 0}
-                          className="k-btn py-1 px-2 text-[11px]"
+                          className="k-btn k-btn--icon py-1 px-2 text-[11px]"
                         >
                           <Redo2 className="h-3 w-3" />
                         </button>

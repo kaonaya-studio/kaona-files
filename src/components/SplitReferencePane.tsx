@@ -157,7 +157,7 @@ export const SplitReferencePane: React.FC<SplitReferencePaneProps> = ({
             type="button"
             disabled={safeIdx <= 0}
             onClick={() => setPageIdx((p) => Math.max(0, p - 1))}
-            className="k-btn k-btn--ghost p-1 rounded-lg disabled:opacity-35"
+            className="k-btn k-btn k-btn--icon--ghost p-1 rounded-lg disabled:opacity-35"
             title="Page précédente (Volet Référence)"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
@@ -187,7 +187,7 @@ export const SplitReferencePane: React.FC<SplitReferencePaneProps> = ({
             onClick={() =>
               setPageIdx((p) => Math.min(activeData.pages.length - 1, p + 1))
             }
-            className="k-btn k-btn--ghost p-1 rounded-lg disabled:opacity-35"
+            className="k-btn k-btn k-btn--icon--ghost p-1 rounded-lg disabled:opacity-35"
             title="Page suivante (Volet Référence)"
           >
             <ChevronRight className="h-3.5 w-3.5" />
@@ -198,7 +198,7 @@ export const SplitReferencePane: React.FC<SplitReferencePaneProps> = ({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(0.45, Number((z - 0.12).toFixed(2))))}
-            className="k-btn k-btn--ghost p-1 rounded-lg"
+            className="k-btn k-btn k-btn--icon--ghost p-1 rounded-lg"
             title="Dézoomer le volet droit"
           >
             <ZoomOut className="h-3.5 w-3.5" />
@@ -209,7 +209,7 @@ export const SplitReferencePane: React.FC<SplitReferencePaneProps> = ({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(2.4, Number((z + 0.12).toFixed(2))))}
-            className="k-btn k-btn--ghost p-1 rounded-lg"
+            className="k-btn k-btn k-btn--icon--ghost p-1 rounded-lg"
             title="Zoomer le volet droit"
           >
             <ZoomIn className="h-3.5 w-3.5" />
@@ -219,7 +219,7 @@ export const SplitReferencePane: React.FC<SplitReferencePaneProps> = ({
             <button
               type="button"
               onClick={() => onSyncJumpMainToPage(safeIdx)}
-              className="k-btn k-btn--ghost p-1 rounded-lg text-[var(--k-accent)]"
+              className="k-btn k-btn k-btn--icon--ghost p-1 rounded-lg text-[var(--k-accent)]"
               title="Envoyer cette page vers l'éditeur principal à gauche"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -229,7 +229,7 @@ export const SplitReferencePane: React.FC<SplitReferencePaneProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="k-btn k-btn--ghost p-1 rounded-lg text-slate-400 hover:text-white ml-0.5"
+            className="k-btn k-btn k-btn--icon--ghost p-1 rounded-lg text-slate-400 hover:text-white ml-0.5"
             title="Fermer la Vue Scindée (Split View)"
           >
             <X className="h-4 w-4" />

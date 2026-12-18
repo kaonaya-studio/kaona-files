@@ -31,10 +31,10 @@
   --k-fg: #f3f4f8;
   --k-muted: rgba(243, 244, 248, 0.72);
   --k-dim: rgba(243, 244, 248, 0.46);
-  --k-accent: #3b82f6;
-  --k-accent-2: #60a5fa;
-  --k-accent-rgb: 59, 130, 246;
-  --k-accent-2-rgb: 96, 165, 250;
+  --k-accent: #d6bd4f;
+  --k-accent-2: #6f6a2e;
+  --k-accent-rgb: 214, 189, 79;
+  --k-accent-2-rgb: 111, 106, 46;
   --k-radius: 12px;
   --k-font: 'Kaona Inter', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --k-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -154,17 +154,24 @@ select optgroup {
   color: var(--k-fg);
 }
 
-/* Scrollbars matching Kaona Player */
-::-webkit-scrollbar { width: 7px; height: 7px; }
+/* Smart scrollbars (src/core/smartScrollbars.ts): thin, only visible while their area scrolls
+   (.k-scrolling) or under the pointer. No transition. */
+::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background-color: transparent;
   border-radius: 10px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.25); }
+.k-scrolling::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--k-fg, #f3f4f8) 22%, transparent);
+}
+::-webkit-scrollbar-thumb:hover,
+.k-scrolling::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--k-accent) 55%, transparent);
+}
 
 /* ─── Optional TPDF-Dithered Ambient Backdrop (Zero Deformation, Zero mix-blend-mode, Zero Banding) ───
    Rendered from a lossless 64-bit float + TPDF-dithered canvas only when the user enables
@@ -542,22 +549,22 @@ html[data-surface-blur="matte"] .k-tabpill {
 }
 
 .k-btn--primary {
-  background: #1C349E;
-  color: #ffffff;
-  border-color: rgba(59, 130, 246, 0.55);
+  background: rgba(var(--k-accent-rgb), 0.14);
+  color: var(--k-fg);
+  border-color: rgba(var(--k-accent-rgb), 0.38);
   font-weight: 600;
 }
 .k-btn--primary svg {
-  color: #ffffff;
+  color: var(--kg-tint-ink, var(--k-accent));
   opacity: 1;
 }
 .k-btn--primary:hover:not(:disabled) {
-  background: #2563eb;
-  color: #ffffff;
-  border-color: rgba(96, 165, 250, 0.7);
+  background: rgba(var(--k-accent-rgb), 0.22);
+  color: var(--k-fg);
+  border-color: rgba(var(--k-accent-rgb), 0.55);
 }
 .k-btn--primary:hover:not(:disabled) svg {
-  color: #ffffff;
+  color: var(--kg-tint-ink, var(--k-accent));
 }
 
 .k-btn--soft {
@@ -667,7 +674,7 @@ html[data-surface-blur="matte"] .k-tabpill {
   color: var(--k-muted);
   font-size: 12px;
   font-weight: 500;
-  text-align: left;
+  text-align: start;
   width: 100%;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease;
@@ -838,19 +845,6 @@ html[data-surface-blur="matte"] .k-tabpill {
 }
 
 /* Kit 1.2.0 pills (KaonaMotion.pill): the sliding background of a segmented choice */
-.k-pill-accent {
-  --kpill-bg: var(--k-accent);
-  --kpill-shadow: none;
-  --kpill-radius: 5px;
-}
-.k-pill-accent[role='tablist'] {
-  --kpill-radius: 999px;
-}
-.k-pill-soft {
-  --kpill-bg: rgba(var(--k-accent-rgb), 0.16);
-  --kpill-shadow: inset 0 0 0 1px rgba(var(--k-accent-rgb), 0.45);
-  --kpill-radius: 6px;
-}
 
 /* s6·c4 : Compression sheen during active export/compression only */
 @keyframes k-compress-sheen {
@@ -978,4 +972,9 @@ html[data-theme]:not([data-theme='light']) .kselect {
   width: 0;
   height: 0;
   z-index: 2000;
+}
+
+/* Directional icons (arrows, chevrons) point the other way in right-to-left languages */
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
 }

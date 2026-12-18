@@ -1,15 +1,10 @@
 apply plugin: 'com.android.application'
 
-// Release signing: KAONA_ANDROID_KEYSTORE_PROPERTIES names a properties file (keep it out of git)
-// holding storeFile, storePassword, keyAlias and keyPassword. No default location: without the
-// variable, bundleRelease builds an unsigned bundle; a variable naming a missing file stops the build.
-def keystorePropertiesPath = System.getenv('KAONA_ANDROID_KEYSTORE_PROPERTIES')
-def keystorePropertiesFile = keystorePropertiesPath ? file(keystorePropertiesPath) : null
+// Release signing: android/keystore.properties (ignored by git) holds storeFile, storePassword,
+// keyAlias and keyPassword. Without it, bundleRelease still builds but the bundle is unsigned.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
 def keystoreProperties = new Properties()
-if (keystorePropertiesFile != null) {
-    if (!keystorePropertiesFile.isFile()) {
-        throw new GradleException("KAONA_ANDROID_KEYSTORE_PROPERTIES does not name a readable file")
-    }
+if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
@@ -31,8 +26,8 @@ android {
     }
     signingConfigs {
         release {
-            if (keystorePropertiesFile != null) {
-                storeFile keystorePropertiesFile.parentFile.toPath().resolve(keystoreProperties['storeFile'].toString()).toFile()
+            if (keystorePropertiesFile.exists()) {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
                 storePassword keystoreProperties['storePassword']
                 keyAlias keystoreProperties['keyAlias']
                 keyPassword keystoreProperties['keyPassword']
@@ -41,7 +36,7 @@ android {
     }
     buildTypes {
         release {
-            if (keystorePropertiesFile != null) {
+            if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled true

@@ -117,7 +117,7 @@ export const DuplicatesModal: React.FC<DuplicatesModalProps> = ({ dirPath, onClo
           <Copy className="h-4 w-4 text-[var(--k-accent)]" />
           <div className="text-sm font-semibold text-white">{D('title')}</div>
           <div className="text-xs text-white/45 truncate" title={dirPath}>{D('scope', { folder: baseName(dirPath) || dirPath })}</div>
-          <button type="button" onClick={onClose} disabled={busy} className="ml-auto k-btn k-btn--ghost p-1.5" aria-label={D('close')} title={D('close')}>
+          <button type="button" onClick={onClose} disabled={busy} className="ml-auto k-btn k-btn k-btn--icon--ghost p-1.5" aria-label={D('close')} title={D('close')}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -182,7 +182,7 @@ export const DuplicatesModal: React.FC<DuplicatesModalProps> = ({ dirPath, onClo
                       </span>
                       <button
                         type="button"
-                        className="k-btn k-btn--ghost p-1 shrink-0"
+                        className="k-btn k-btn k-btn--icon--ghost p-1 shrink-0"
                         onClick={(e) => {
                           e.preventDefault();
                           api.reveal(f.path);

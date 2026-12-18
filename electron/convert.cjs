@@ -7,6 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 
@@ -250,6 +251,149 @@ async function isConcatScript(input) {
   }
 }
 
+// Ceilings checked before ffmpeg writes anything.
+const LIMITS = {
+  maxInputBytes: 8 * 1024 ** 3,
+  maxDurationSec: 24 * 3600,
+  maxPixels: 120e6,
+  maxAlloc: 2 * 1024 ** 3,
+  // The run may last this long plus this many times the duration of the media.
+  baseRunMs: 120000,
+  runFactor: 8,
+};
+
+// Demuxers an input may use, per kind of media (names as `ffmpeg -demuxers` prints them).
+// Anything else (concat, hls, playlists, scripts…) is never probed.
+const DEMUXERS = {
+  audio: ['mp3', 'flac', 'wav', 'ogg', 'aac', 'mov', 'asf', 'aiff', 'matroska', 'webm', 'caf', 'w64', 'ac3', 'eac3', 'ape', 'wv', 'amr', 'mpegts', 'avi'],
+  video: ['mov', 'matroska', 'webm', 'avi', 'asf', 'mpeg', 'mpegts', 'mpegvideo', 'flv', 'ogg', 'mp3', 'aac', 'wav', 'ac3', 'eac3'],
+  image: ['image2', 'image2pipe', 'png_pipe', 'apng', 'jpeg_pipe', 'webp_pipe', 'bmp_pipe', 'gif', 'tiff_pipe', 'avif_pipe', 'mov'],
+};
+
+/** Local-file form of a path: "file:" keeps a leading "-" or a "proto:" in a name from being parsed. */
+function fileArg(p) {
+  return `file:${p}`;
+}
+
+/** Threads given to ffmpeg: half the cores, between 1 and 4. */
+function threadCount() {
+  const n = (os.cpus() || []).length || 2;
+  return Math.max(1, Math.min(4, Math.floor(n / 2)));
+}
+
+/** Which of the optional limit flags this ffmpeg knows (asked once per binary). */
+const capsCache = new Map();
+function readCaps(ffmpeg) {
+  if (!capsCache.has(ffmpeg)) {
+    capsCache.set(
+      ffmpeg,
+      new Promise((resolve) => {
+        let out = '';
+        let child;
+        try {
+          child = spawn(ffmpeg, ['-hide_banner', '-h', 'full'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], shell: false });
+        } catch {
+          return resolve({ maxAlloc: false, maxPixels: false, formatWhitelist: false });
+        }
+        child.stdout.on('data', (c) => (out += c.toString()));
+        child.on('error', () => resolve({ maxAlloc: false, maxPixels: false, formatWhitelist: false }));
+        child.on('close', () => resolve(parseCaps(out)));
+      }),
+    );
+  }
+  return capsCache.get(ffmpeg);
+}
+
+/** Reads the help text of ffmpeg for the flags used to bound a run. */
+function parseCaps(text) {
+  const t = String(text);
+  return {
+    maxAlloc: /^-max_alloc\s/m.test(t),
+    maxPixels: /^\s+-max_pixels\s/m.test(t),
+    formatWhitelist: /^\s+-format_whitelist\s/m.test(t),
+  };
+}
+
+/**
+ * The full ffmpeg command line. The input is a local file only (protocol and demuxer lists), both
+ * paths are "file:" paths, and the run is bounded in memory, pixels and threads.
+ */
+function buildArgs({ input, out, kind, presetList, caps = {}, threads = 2 }) {
+  const args = ['-hide_banner', '-nostdin', '-y'];
+  if (caps.maxAlloc) args.push('-max_alloc', String(LIMITS.maxAlloc));
+  args.push('-protocol_whitelist', 'file');
+  if (caps.formatWhitelist && DEMUXERS[kind]) args.push('-format_whitelist', DEMUXERS[kind].join(','));
+  if (caps.maxPixels) args.push('-max_pixels', String(LIMITS.maxPixels));
+  args.push('-threads', String(threads), '-i', fileArg(input), '-map_metadata', '0', ...presetList, '-threads', String(threads), fileArg(out));
+  return args;
+}
+
+/**
+ * Size, duration and picture size of an input, read from what ffmpeg prints when given an input
+ * and no output ("At least one output file must be specified"). Nothing is decoded.
+ */
+function parseProbe(text) {
+  const t = String(text);
+  const d = /Duration:\s*(\d+:\d+:\d+(?:\.\d+)?)/.exec(t);
+  let pixels = 0;
+  for (const m of t.matchAll(/Stream #[^\n]*Video:[^\n]*?[ ,\[](\d{2,6})x(\d{2,6})[ ,\[\n]/g)) pixels = Math.max(pixels, Number(m[1]) * Number(m[2]));
+  return { duration: d ? parseTime(d[1]) : null, pixels };
+}
+
+function probeInput(ffmpeg, input, kind, caps) {
+  return new Promise((resolve) => {
+    const args = ['-hide_banner', '-nostdin', '-protocol_whitelist', 'file'];
+    if (caps.formatWhitelist && DEMUXERS[kind]) args.push('-format_whitelist', DEMUXERS[kind].join(','));
+    args.push('-i', fileArg(input));
+    let err = '';
+    let child;
+    try {
+      child = spawn(ffmpeg, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], shell: false });
+    } catch {
+      return resolve({ duration: null, pixels: 0 });
+    }
+    lowerPriority(child);
+    const timer = setTimeout(() => child.kill(), 30000);
+    child.stderr.on('data', (c) => {
+      if (err.length < 200000) err += c.toString();
+    });
+    child.on('error', () => {
+      clearTimeout(timer);
+      resolve({ duration: null, pixels: 0 });
+    });
+    child.on('close', () => {
+      clearTimeout(timer);
+      resolve(parseProbe(err));
+    });
+  });
+}
+
+function lowerPriority(child) {
+  try {
+    if (child.pid) os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch {
+    // priority is a courtesy, not a requirement
+  }
+}
+
+/** The kind of media (audio, video, image) an input extension stands for, or null. */
+function kindOf(input) {
+  const e = path.extname(input).slice(1).toLowerCase();
+  return Object.keys(INPUT_KIND).find((k) => INPUT_KIND[k].has(e)) || null;
+}
+
+/** Throws a coded error when an input is over one of the ceilings. */
+function checkLimits({ bytes, duration, pixels }) {
+  if (bytes > LIMITS.maxInputBytes) throw coded('too-large');
+  if (duration && duration > LIMITS.maxDurationSec) throw coded('too-long');
+  if (pixels > LIMITS.maxPixels) throw coded('too-many-pixels');
+}
+
+/** Longest a run may last for a media of `duration` seconds (null: unknown). */
+function runDeadlineMs(duration) {
+  return LIMITS.baseRunMs + (duration || 0) * 1000 * LIMITS.runFactor;
+}
+
 /**
  * Converts one file. Returns { outPath }. opts: { ffmpeg, encoders, onProgress(0..1), control: { cancel } }.
  * On failure or cancel, a partial output is removed.
@@ -260,7 +404,13 @@ async function convertFile(input, presetId, { ffmpeg, encoders = null, onProgres
   const presetList = presetArgs(presetId, encoders);
   if (!presetList) throw coded('no-encoder');
   if (!ffmpeg) throw coded('no-ffmpeg');
+  const kind = kindOf(input);
+  if (!kind) throw coded('unsupported-input');
   if (await isConcatScript(input)) throw coded('unsupported-input');
+  const caps = await readCaps(ffmpeg);
+  const st = await fs.promises.stat(input);
+  const probe = await probeInput(ffmpeg, input, kind, caps);
+  checkLimits({ bytes: st.size, duration: probe.duration, pixels: probe.pixels });
   const out = await freeOutputPath(input, preset.ext);
   if (!out) throw coded('exists');
   // The output name is taken exclusively first ('wx'): ffmpeg then writes over this empty file
@@ -270,18 +420,50 @@ async function convertFile(input, presetId, { ffmpeg, encoders = null, onProgres
   } catch (err) {
     throw Object.assign(err, { code: err.code === 'EEXIST' ? 'exists' : err.code });
   }
-  return runFfmpeg(ffmpeg, input, presetList, out, { onProgress, control });
+  const args = buildArgs({ input, out, kind, presetList, caps, threads: threadCount() });
+  return runFfmpeg(ffmpeg, input, presetList, out, { onProgress, control, args, maxMs: runDeadlineMs(probe.duration) });
 }
 
-function runFfmpeg(ffmpeg, input, presetList, out, { onProgress, control }) {
+// ffmpeg processes alive right now: stopped together when the app quits.
+const activeChildren = new Set();
+/** A conversion that prints nothing for this long is considered stuck and is stopped. */
+const STALL_MS = 120000;
+
+/** Stops every running ffmpeg. Their partial outputs are removed by each run's close handler. */
+function stopAll() {
+  for (const child of activeChildren) {
+    try {
+      child.kill();
+    } catch {
+      // already gone
+    }
+  }
+}
+
+function runFfmpeg(ffmpeg, input, presetList, out, { onProgress, control, stallMs = STALL_MS, maxMs = 0, args = null }) {
   return new Promise((resolve, reject) => {
-    // Only local files may be opened by the input (no network, no nested protocols).
-    const args = ['-hide_banner', '-nostdin', '-y', '-protocol_whitelist', 'file', '-i', input, '-map_metadata', '0', ...presetList, out];
-    const child = spawn(ffmpeg, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], shell: false });
+    const argv = args || buildArgs({ input, out, kind: kindOf(input), presetList });
+    const child = spawn(ffmpeg, argv, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], shell: false });
+    lowerPriority(child);
     let duration = null;
     let tail = '';
-    if (control) control.cancel = () => child.kill();
+    activeChildren.add(child);
+    let stopped = null; // 'canceled' | 'stalled' | 'timeout' once we ended the process ourselves
+    const deadline = maxMs > 0 ? setTimeout(() => stop('timeout'), maxMs) : null;
+    const stop = (why) => {
+      if (stopped) return;
+      stopped = why;
+      child.kill();
+    };
+    let watchdog = null;
+    const arm = () => {
+      clearTimeout(watchdog);
+      if (stallMs > 0) watchdog = setTimeout(() => stop('stalled'), stallMs);
+    };
+    arm();
+    if (control) control.cancel = () => stop('canceled');
     child.stderr.on('data', (chunk) => {
+      arm();
       const text = chunk.toString();
       tail = (tail + text).slice(-4000);
       if (duration === null) {
@@ -291,9 +473,17 @@ function runFfmpeg(ffmpeg, input, presetList, out, { onProgress, control }) {
       const t = /time=\s*(\d+:\d+:\d+(?:\.\d+)?)/.exec(text);
       if (t && duration && onProgress) onProgress(Math.min(1, parseTime(t[1]) / duration));
     });
-    child.on('error', (err) => reject(Object.assign(err, { code: err.code || 'spawn-failed' })));
+    child.on('error', (err) => {
+      clearTimeout(watchdog);
+      clearTimeout(deadline);
+      activeChildren.delete(child);
+      reject(Object.assign(err, { code: err.code || 'spawn-failed' }));
+    });
     child.on('close', async (code) => {
-      if (code === 0) {
+      clearTimeout(watchdog);
+      clearTimeout(deadline);
+      activeChildren.delete(child);
+      if (code === 0 && !stopped) {
         try {
           const st = await fs.promises.stat(out);
           if (st.size > 0) return resolve({ outPath: out });
@@ -303,9 +493,10 @@ function runFfmpeg(ffmpeg, input, presetList, out, { onProgress, control }) {
       }
       await fs.promises.rm(out, { force: true }).catch(() => {});
       const last = tail.trim().split('\n').pop() || '';
-      reject(Object.assign(new Error(last.slice(0, 200)), { code: code === null ? 'canceled' : 'ffmpeg-failed' }));
+      const reason = stopped === 'stalled' || stopped === 'timeout' ? stopped : stopped || code === null ? 'canceled' : 'ffmpeg-failed';
+      reject(Object.assign(new Error(last.slice(0, 200)), { code: reason }));
     });
   });
 }
 
-module.exports = { hashProgram, checkFfmpegChoice, PRESETS, presetArgs, availablePresets, parseEncoders, readEncoders, targetsFor, findFfmpeg, locateFfmpeg, isFfmpegName, isNetworkPath, isConcatScript, bundledFfmpegNotice, freeOutputPath, convertFile, parseTime };
+module.exports = { hashProgram, checkFfmpegChoice, PRESETS, presetArgs, availablePresets, parseEncoders, readEncoders, targetsFor, findFfmpeg, locateFfmpeg, isFfmpegName, isNetworkPath, isConcatScript, bundledFfmpegNotice, freeOutputPath, convertFile, parseTime, stopAll, runFfmpeg, buildArgs, parseCaps, parseProbe, checkLimits, runDeadlineMs, fileArg, kindOf, LIMITS, DEMUXERS };

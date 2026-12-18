@@ -79,7 +79,7 @@ export const CleanupModal: React.FC<CleanupModalProps> = ({ onClose, showToast }
                 {C('rescan')}
               </button>
             )}
-            <button type="button" onClick={onClose} disabled={Boolean(progress)} className="k-btn k-btn--ghost p-1.5" aria-label={C('close')} title={C('close')}>
+            <button type="button" onClick={onClose} disabled={Boolean(progress)} className="k-btn k-btn k-btn--icon--ghost p-1.5" aria-label={C('close')} title={C('close')}>
               <X className="h-4 w-4" />
             </button>
           </div>

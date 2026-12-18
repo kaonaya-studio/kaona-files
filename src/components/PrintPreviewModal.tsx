@@ -533,7 +533,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setRangeMode(opt.id as PageRangeMode)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                    className={`rounded-lg border px-2.5 py-1.5 text-start text-xs font-medium transition ${
                       opt.id === 'custom' ? 'col-span-2' : ''
                     } ${
                       rangeMode === opt.id
@@ -597,31 +597,22 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--k-muted)] mb-2">
                 Mise à l’échelle
               </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
+              <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+                <button role="radio" aria-checked={scaleMode === 'fit'}
                   type="button"
                   onClick={() => setScaleMode('fit')}
-                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs font-medium transition ${
-                    scaleMode === 'fit'
-                      ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)] text-white'
-                      : 'border-white/8 bg-white/[0.03] text-[var(--k-muted)] hover:bg-white/[0.07]'
-                  }`}
                 >
-                  <Minimize2 className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
-                  <span>Ajuster</span>
-                </button>
-                <button
+<Minimize2 className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
+<span className="k-lab"><span>Ajuster</span></span>
+</button>
+                <button role="radio" aria-checked={scaleMode === 'actual-100'}
                   type="button"
                   onClick={() => setScaleMode('actual-100')}
-                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs font-medium transition ${
-                    scaleMode === 'actual-100'
-                      ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)] text-white'
-                      : 'border-white/8 bg-white/[0.03] text-[var(--k-muted)] hover:bg-white/[0.07]'
-                  }`}
                 >
-                  <Maximize2 className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
-                  <span>100 % Réel</span>
-                </button>
+<Maximize2 className="h-3.5 w-3.5 text-[var(--k-accent)] shrink-0" />
+<span className="k-lab"><span>100 % Réel</span></span>
+</button>
               </div>
               <p className="mt-1 text-[10.5px] text-[var(--k-dim)]">
                 {scaleMode === 'actual-100'
@@ -648,7 +639,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => setColorMode(m.id)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                    className={`rounded-lg border px-2.5 py-1.5 text-start text-xs font-medium transition ${
                       colorMode === m.id
                         ? 'border-[var(--k-accent)] bg-[rgba(var(--k-accent-rgb),0.14)] text-white'
                         : 'border-white/8 bg-white/[0.03] text-[var(--k-muted)] hover:bg-white/[0.07]'

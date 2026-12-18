@@ -497,6 +497,8 @@ export async function buildAntiUsurpationDossierPdf(options: {
   pdfBytes: Uint8Array;
   pageCount: number;
   wasSizeCompressed: boolean;
+  /** Défini seulement si une taille maximale était demandée : true si elle est respectée. */
+  targetReached?: boolean;
   appliedPassLabel?: string;
 }> {
   const { config, mode, sourceDocs, pages, uploadedPieces, onProgress } = options;
@@ -797,6 +799,7 @@ export async function buildAntiUsurpationDossierPdf(options: {
   const totalPageCount = masterPdf.getPageCount();
   let finalBytes = await masterPdf.save({ useObjectStreams: true });
   let wasSizeCompressed = false;
+  let targetReached: boolean | undefined;
   let appliedPassLabel: string | undefined;
 
   if (config.targetMaxSizeMb && config.targetMaxSizeMb > 0) {
@@ -807,6 +810,7 @@ export async function buildAntiUsurpationDossierPdf(options: {
     );
     finalBytes = opt.bytes;
     wasSizeCompressed = opt.wasCompressed;
+    targetReached = opt.achievedBytes <= opt.targetBytes;
     appliedPassLabel = opt.appliedPassLabel;
   }
 
@@ -814,6 +818,7 @@ export async function buildAntiUsurpationDossierPdf(options: {
     pdfBytes: finalBytes,
     pageCount: totalPageCount,
     wasSizeCompressed,
+    targetReached,
     appliedPassLabel,
   };
 }

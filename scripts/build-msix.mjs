@@ -15,9 +15,9 @@ import path from 'node:path';
 import { build, Platform, Arch } from 'electron-builder';
 import { ffmpegToShip } from './ffmpeg-bundle.mjs';
 
-// makepri / makeappx: the newest installed Windows SDK with an x64 makeappx, unless
-// ELECTRON_BUILDER_WINDOWS_KITS_PATH already points to one (the tools electron-builder
-// downloads itself can fail to start with spawn UNKNOWN).
+// makepri / makeappx: the Windows SDK installed on this PC (newest version with an x64 makeappx),
+// unless ELECTRON_BUILDER_WINDOWS_KITS_PATH already points to one. The tools electron-builder
+// downloads itself fail to start here (spawn UNKNOWN).
 if (!process.env.ELECTRON_BUILDER_WINDOWS_KITS_PATH) {
   const kitsBin = 'C:\\Program Files (x86)\\Windows Kits\\10\\bin';
   const kit = (fs.existsSync(kitsBin) ? fs.readdirSync(kitsBin) : [])

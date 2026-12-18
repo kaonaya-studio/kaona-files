@@ -20,9 +20,9 @@ export function checkFfmpegBundle(dir, label = 'vendor/ffmpeg') {
 }
 
 /**
- * Whether the build ships ffmpeg. A build without it must be asked for (--without-ffmpeg):
- * otherwise a missing ffmpeg stops the build instead of giving an installer with no converter
- * and no licence files.
+ * Whether the build ships ffmpeg. A build without it must be asked for (--without-ffmpeg): a
+ * forgotten fetch used to give an installer with no converter and no licence files, with only
+ * a warning.
  */
 export function ffmpegToShip(dir, argv = process.argv) {
   if (argv.includes('--without-ffmpeg')) return false;

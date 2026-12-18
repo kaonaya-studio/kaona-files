@@ -6,7 +6,7 @@
 //   realpath (junctions, symlinks) and must still be under one of the roots' realpaths.
 // - Listing returns names and metadata only. File bytes still go through readSupportedFile
 //   (supported document types), which never approves a path for direct saving.
-// - UNC paths (\\server\share) stay refused by isUnsafePath: a network share is reachable as a mapped
+// - UNC paths (\\server\share) stay refused by isUnsafePath: a network drive is reachable as a mapped
 //   drive letter only.
 'use strict';
 
@@ -56,7 +56,7 @@ function isUncPath(p) {
 /**
  * Refuses NUL bytes, relative paths, any ".." segment and Windows device paths (\\?\, \\.\).
  * UNC paths (\\server\share) are refused unless `allowUnc`: they are only accepted under a
- * network root the OS or the user declared (known folder redirected to a network share, or a folder
+ * network root the OS or the user declared (known folder redirected to a network drive, or a folder
  * picked in the system dialog), never as an arbitrary address from the page.
  */
 function hasUnsafeSyntax(p, options = {}) {

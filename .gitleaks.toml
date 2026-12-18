@@ -123,8 +123,8 @@ regexes = ['''(?i)(?:0123456789abcdef|a1b2c3d4e5f6|AbCdEfGhIjKlMnOp)''']
 description = "Tests de reconnaissance de plages d'adresses (réseau local, autre sous-réseau, plage Tailscale 100.64/10, adresse invalide exprès) : ces valeurs d'exemple sont le sujet du test, aucune machine réelle"
 targetRules = ["kaona-ip-privee-10", "kaona-ip-privee-172", "kaona-ip-privee-192-168", "kaona-tailnet-adresse", "kaona-ipv6-locale"]
 condition = "AND"
-paths = ['''^tests/(?:lan-mdns|lan-units|qr-bridge)\.test\.mjs$''']
-regexes = ['''^(?:10\.1\.2\.3|10\.0\.0\.5|10\.0\.0\.20|192\.168\.2\.20|192\.168\.2\.77|192\.168\.0\.200|192\.168\.2\.300|192\.168\.5\.(?:1|10)|100\.64\.0\.[39]|172\.20\.0\.1|fe80::1)$''']
+paths = ['''^tests/(?:lan-mdns|lan-units|lan-share-link|qr-bridge)\.test\.mjs$''']
+regexes = ['''^(?:10\.20\.3[01]\.[0-9]{1,3}|10\.1\.2\.3|10\.0\.0\.5|10\.0\.0\.20|192\.168\.2\.20|192\.168\.2\.77|192\.168\.0\.200|192\.168\.1\.300|192\.168\.5\.(?:1|10)|100\.64\.0\.[39]|172\.20\.0\.1|fe80::1)$''']
 
 [[allowlists]]
 description = "Chemins factices des tests (dossiers d'une lettre, Apps, Photos, Music, tools) : jeux d'essai, aucun poste réel"
@@ -132,3 +132,8 @@ targetRules = ["kaona-chemin-travail-windows"]
 condition = "AND"
 paths = ['''^tests/''']
 regexes = ['''(?i)^[a-z]:(?:\\{1,2}|/)(?:[a-z]|tools|Apps|Photos|Music)(?:\\{1,2}|/)$''']
+
+[[allowlists]]
+description = "Textes de licence amont recopiés mot pour mot (vendor/npm-licenses/) : l'adresse de leur auteur fait partie de la mention de copyright à garder"
+targetRules = ["kaona-adresse-gmail"]
+paths = ['''(?i)^vendor/npm-licenses/[^/]+/(?:licen[cs]e|copying|notice)[^/]*$''']

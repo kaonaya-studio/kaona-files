@@ -18,6 +18,7 @@ import {
   Minimize2,
   FileText,
   Music,
+  Ban,
 } from 'lucide-react';
 import {
   cleanupIosMediaCache,
@@ -38,6 +39,12 @@ import {
   type PickedNativeMediaItem,
 } from '../utils/mediaCompressor';
 import { formatBytes } from '../utils/pdfEngine';
+import {
+  extractPastedFiles,
+  isAbortError,
+  parseTargetMb,
+  TARGET_MB_PRESETS,
+} from '../utils/targetSize';
 import { useI18n } from '../i18n/I18nContext';
 import { mobileString, type MobileStringKey } from '../i18n/mobileStrings';
 import { confirmWork, playKaonaSound, type KaonaConfirmInstance } from '../utils/kaonaKit';
@@ -86,6 +93,10 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
     c.progress(finished / queue.length);
   }, [queue]);
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  // Max-size field text (free typing); the parsed value lives in settings.targetMaxMb
+  const [targetText, setTargetText] = useState<string>('');
+  // Aborts the running batch: the current item is dropped cleanly, the next ones are not started
+  const abortRef = useRef<AbortController | null>(null);
   const [isBuildingPdf, setIsBuildingPdf] = useState<boolean>(false);
   const [previewItem, setPreviewItem] = useState<{
     title: string;
@@ -178,15 +189,45 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
     }
   }, []);
 
+  // Ctrl+V / Cmd+V adds the copied files or screenshots to the queue (same filter as a drop)
+  useEffect(() => {
+    if (!isOpen || isNativeIos) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      const { files, skipped } = extractPastedFiles(e.clipboardData);
+      if (files.length === 0) return;
+      e.preventDefault();
+      void handleAddWebFiles(files);
+      if (skipped > 0) onNotify(t('mediaComp.pasteSkipped'));
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [isOpen, isNativeIos, handleAddWebFiles, onNotify, t]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const handleCancelBatch = () => {
+    playKaonaSound('cancel');
+    abortRef.current?.abort();
+  };
+
   const handleCompressAll = async () => {
     if (isCompressingBatch) return;
     const targets = queue.filter((q) => q.status === 'pending' || q.status === 'error');
     const itemsToProcess = targets.length > 0 ? targets : queue;
     if (itemsToProcess.length === 0) return;
 
+    const controller = new AbortController();
+    abortRef.current = controller;
     setIsCompressingBatch(true);
+    let wasCanceled = false;
     try {
       for (const item of itemsToProcess) {
+        if (controller.signal.aborted) {
+          wasCanceled = true;
+          break;
+        }
         setQueue((prev) =>
           prev.map((q) =>
             q.id === item.id
@@ -199,7 +240,7 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
             setQueue((prev) =>
               prev.map((q) => (q.id === item.id ? { ...q, progress: pct } : q))
             );
-          });
+          }, controller.signal);
           setQueue((prev) =>
             prev.map((q) =>
               q.id === item.id
@@ -214,6 +255,16 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
             )
           );
         } catch (err) {
+          if (isAbortError(err) || controller.signal.aborted) {
+            // Canceled: the item goes back to the queue, nothing partial is kept
+            wasCanceled = true;
+            setQueue((prev) =>
+              prev.map((q) =>
+                q.id === item.id ? { ...q, status: 'pending', progress: 0, errorMessage: undefined } : q
+              )
+            );
+            break;
+          }
           playKaonaSound('error');
           setQueue((prev) =>
             prev.map((q) =>
@@ -230,9 +281,14 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
           );
         }
       }
-      playKaonaSound('done');
-      onNotify('Compression terminée !');
+      if (wasCanceled) {
+        onNotify(t('mediaComp.canceled'));
+      } else {
+        playKaonaSound('done');
+        onNotify('Compression terminée !');
+      }
     } finally {
+      abortRef.current = null;
       setIsCompressingBatch(false);
     }
   };
@@ -660,17 +716,12 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
                   ).map((p) => {
                     const active = (settings.pdfPreset || 'balanced') === p.id;
                     return (
-                      <button
+                      <button className="k-btn k-opt w-full" aria-pressed={active}
                         key={p.id}
                         type="button"
                         onClick={() =>
                           setSettings((s) => ({ ...s, pdfPreset: p.id }))
                         }
-                        className={`rounded-xl py-1.5 px-1.5 text-center border transition ${
-                          active
-                            ? 'bg-[rgba(var(--k-accent-rgb),0.18)] border-[var(--k-accent)]/60 text-white'
-                            : 'bg-white/[0.03] border-white/8 text-[var(--k-muted)] hover:bg-white/[0.06]'
-                        }`}
                       >
                         <div className="text-[11px] font-semibold truncate">{p.label}</div>
                         <div className="text-[9.5px] opacity-70 truncate">{p.sub}</div>
@@ -698,11 +749,7 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
                           setSettings((s) => ({ ...s, stripExif: !s.stripExif }))
                         }
                         aria-pressed={settings.stripExif}
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium border shrink-0 transition ${
-                          settings.stripExif
-                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
-                            : 'bg-white/[0.04] border-white/10 text-[var(--k-dim)]'
-                        }`}
+                        className={`k-btn shrink-0 ${settings.stripExif ? 'k-btn--soft' : ''}`}
                         title={t('comp.videoLocationHint')}
                       >
                         <ShieldCheck className="h-3 w-3" />
@@ -747,17 +794,12 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
                   ).map((p) => {
                     const active = settings.videoPreset === p.id;
                     return (
-                      <button
+                      <button className="k-btn k-opt w-full" aria-pressed={active}
                         key={p.id}
                         type="button"
                         onClick={() =>
                           setSettings((s) => ({ ...s, videoPreset: p.id }))
                         }
-                        className={`rounded-xl py-1.5 px-2 text-center border transition ${
-                          active
-                            ? 'bg-[rgba(var(--k-accent-rgb),0.18)] border-[var(--k-accent)]/60 text-white'
-                            : 'bg-white/[0.03] border-white/8 text-[var(--k-muted)] hover:bg-white/[0.06]'
-                        }`}
                       >
                         <div className="text-[11px] font-semibold">{p.label}</div>
                         <div className="text-[9.5px] opacity-70 truncate">{p.sub}</div>
@@ -777,7 +819,8 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
                     <span>{t('mediaComp.photoSettings')}</span>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="k-seg k-seg--sm shrink-0 flex-nowrap" role="radiogroup">
+                    <span className="k-seg__th" />
                     {(isNativeIos && !isAndroid
                       ? (['jpeg', 'heic'] as const)
                       : (['jpeg', 'webp'] as const)
@@ -785,23 +828,21 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
                       <button
                         key={fmt}
                         type="button"
+                        role="radio"
+                        aria-checked={settings.imageFormat === fmt}
                         onClick={() =>
                           setSettings((s) => ({ ...s, imageFormat: fmt }))
                         }
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold uppercase border transition ${
-                          settings.imageFormat === fmt
-                            ? 'bg-[rgba(var(--k-accent-rgb),0.18)] border-[var(--k-accent)]/50 text-[var(--k-accent)]'
-                            : 'bg-white/[0.04] border-white/10 text-[var(--k-muted)]'
-                        }`}
                       >
-                        {fmt}
+                        <span className="k-lab uppercase">{fmt}</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
                 {/* Max Dimension Pills */}
-                <div className="grid grid-cols-5 gap-1">
+                <div className="k-seg k-seg--sm k-seg--fill" role="radiogroup">
+<span className="k-seg__th" />
                   {[
                     { val: 1024, label: '1024' },
                     { val: 1280, label: '1280' },
@@ -811,20 +852,15 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
                   ].map((d) => {
                     const active = settings.imageMaxDimension === d.val;
                     return (
-                      <button
+                      <button role="radio" aria-checked={active}
                         key={d.val}
                         type="button"
                         onClick={() =>
                           setSettings((s) => ({ ...s, imageMaxDimension: d.val }))
                         }
-                        className={`rounded-lg py-1 text-[10.5px] font-medium border transition ${
-                          active
-                            ? 'bg-[rgba(var(--k-accent-rgb),0.18)] border-[var(--k-accent)]/60 text-white'
-                            : 'bg-white/[0.03] border-white/8 text-[var(--k-muted)]'
-                        }`}
                       >
-                        {d.label}
-                      </button>
+<span className="k-lab">{d.label}</span>
+</button>
                     );
                   })}
                 </div>
@@ -856,11 +892,8 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
                     onClick={() =>
                       setSettings((s) => ({ ...s, stripExif: !s.stripExif }))
                     }
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium border shrink-0 transition ${
-                      settings.stripExif
-                        ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
-                        : 'bg-white/[0.04] border-white/10 text-[var(--k-dim)]'
-                    }`}
+                    className={`k-btn shrink-0 ${settings.stripExif ? 'k-btn--soft' : ''}`}
+                    aria-pressed={settings.stripExif}
                     title="Supprimer coordonnées GPS et métadonnées appareil photo"
                   >
                     <ShieldCheck className="h-3 w-3" />
@@ -887,15 +920,10 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
                   ).map((p) => {
                     const active = settings.audioPreset === p.id;
                     return (
-                      <button
+                      <button className="k-btn k-opt w-full" aria-pressed={active}
                         key={p.id}
                         type="button"
                         onClick={() => setSettings((s) => ({ ...s, audioPreset: p.id }))}
-                        className={`rounded-xl py-1.5 px-2 text-center border transition ${
-                          active
-                            ? 'bg-[rgba(var(--k-accent-rgb),0.18)] border-[var(--k-accent)]/60 text-white'
-                            : 'bg-white/[0.03] border-white/8 text-[var(--k-muted)] hover:bg-white/[0.06]'
-                        }`}
                       >
                         <div className="text-[11px] font-semibold truncate">{p.label}</div>
                         <div className="text-[9.5px] opacity-70 truncate">{p.sub}</div>
@@ -906,6 +934,60 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
               </div>
             )}
           </div>
+
+          {/* Max size: browser and desktop paths (the phone's native compressor has its own presets) */}
+          {!isNativeIos && (
+            <div className="k-glass-card p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                  <ArrowDownToLine className="h-3.5 w-3.5 text-[var(--k-accent)]" />
+                  <span>{t('mediaComp.target')}</span>
+                </div>
+                <span className="text-[10px] text-[var(--k-dim)]">{t('mediaComp.targetHint')}</span>
+              </div>
+              <div className="k-seg k-seg--sm" role="radiogroup">
+<span className="k-seg__th" />
+                <button role="radio" aria-checked={settings.targetMaxMb === 0}
+                  type="button"
+                  disabled={isCompressingBatch}
+                  onClick={() => {
+                    setTargetText('');
+                    setSettings((s) => ({ ...s, targetMaxMb: 0 }));
+                  }}
+                  aria-pressed={settings.targetMaxMb === 0}
+                >
+<span className="k-lab">{t('mediaComp.targetOff')}</span>
+</button>
+                {TARGET_MB_PRESETS.map((mb) => (
+                  <button role="radio" aria-checked={settings.targetMaxMb === mb}
+                    key={mb}
+                    type="button"
+                    disabled={isCompressingBatch}
+                    onClick={() => {
+                      setTargetText(String(mb));
+                      setSettings((s) => ({ ...s, targetMaxMb: mb }));
+                    }}
+                    aria-pressed={settings.targetMaxMb === mb}
+                  >
+<span className="k-lab">{mb} MB</span>
+</button>
+                ))}
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  disabled={isCompressingBatch}
+                  value={targetText}
+                  placeholder="MB"
+                  aria-label={t('mediaComp.target')}
+                  onChange={(e) => {
+                    setTargetText(e.target.value);
+                    setSettings((s) => ({ ...s, targetMaxMb: parseTargetMb(e.target.value) }));
+                  }}
+                  className="w-16 rounded-lg bg-white/[0.04] border border-white/10 px-2 py-1 text-[11px] text-white"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Total Savings Banner */}
           {stats.doneCount > 0 && (
@@ -1029,6 +1111,11 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
                             <span className="font-semibold text-emerald-300">
                               {formatBytes(item.compressedBytes)}
                             </span>
+                            {item.targetBytes !== undefined && item.targetReached === false && (
+                              <span className="rounded-full px-1.5 py-0 text-[9.5px] font-bold bg-amber-500/20 text-amber-300">
+                                {t('mediaComp.targetMissed').replace('{size}', formatBytes(item.targetBytes))}
+                              </span>
+                            )}
                             {pctSaved !== null && (
                               <span
                                 className={`rounded-full px-1.5 py-0 text-[9.5px] font-bold ${
@@ -1165,6 +1252,17 @@ export const MediaCompressorModal: React.FC<MediaCompressorModalProps> = ({
               <Minimize2 className="h-4 w-4" />
               <span>{`${t('mediaComp.compressAll')} (${queue.length})`}</span>
             </button>
+
+            {isCompressingBatch && (
+              <button
+                type="button"
+                onClick={handleCancelBatch}
+                className="k-btn py-2.5 px-3 text-xs font-semibold justify-center gap-1.5"
+              >
+                <Ban className="h-4 w-4" />
+                <span>{t('mediaComp.cancel')}</span>
+              </button>
+            )}
 
             <div className="flex flex-wrap items-center gap-2">
               {isNativeIos && stats.doneCount > 0 && (

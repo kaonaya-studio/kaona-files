@@ -37,3 +37,6 @@ vendor/ffmpeg/
 
 # Scratch folder of tests/main-handlers.test.mjs
 .tmp-handlers-*/
+
+# Service addresses written from the local environment file at build time
+electron/services.local.json
