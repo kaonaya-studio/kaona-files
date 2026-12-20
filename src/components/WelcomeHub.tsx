@@ -553,7 +553,7 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
                 type="button"
                 onClick={onDismissSession}
                 title="Ignorer la session sauvegardée"
-                className="rounded-lg p-1.5 text-[var(--k-muted)] hover:bg-white/10 hover:text-white transition"
+                className="inline-flex items-center justify-center rounded-lg p-1.5 max-sm:h-11 max-sm:w-11 text-[var(--k-muted)] hover:bg-white/10 hover:text-white transition"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -614,32 +614,32 @@ export const WelcomeHub: React.FC<WelcomeHubProps> = ({
           <button
             type="button"
             onClick={onCreateBlankPdf}
-            className="k-btn py-2 sm:py-1.5 px-2.5 text-[11.5px] justify-center"
+            className="k-btn py-2 sm:py-1.5 px-2 sm:px-2.5 text-[11.5px] justify-center max-sm:flex-col max-sm:gap-1"
             title={t('welcome.newBlankDesc')}
           >
             <FilePlus2 className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-            <span className="truncate">{t('welcome.blankShort')}</span>
+            <span className="sm:truncate max-sm:text-center max-sm:leading-tight">{t('welcome.blankShort')}</span>
           </button>
 
           <button
             type="button"
             onClick={onMergeFiles}
-            className="k-btn py-2 sm:py-1.5 px-2.5 text-[11.5px] justify-center"
+            className="k-btn py-2 sm:py-1.5 px-2 sm:px-2.5 text-[11.5px] justify-center max-sm:flex-col max-sm:gap-1"
             title={t('welcome.mergeDesc')}
           >
             <Files className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-            <span className="truncate">{t('welcome.mergeShort')}</span>
+            <span className="sm:truncate max-sm:text-center max-sm:leading-tight">{t('welcome.mergeShort')}</span>
           </button>
 
           <button
             type="button"
             // On a phone that can scan natively, "Scan A4" opens the native scanner instead
             onClick={onScanDocument || onOpenSmartphoneScan}
-            className="k-btn py-2 sm:py-1.5 px-2.5 text-[11.5px] justify-center"
+            className="k-btn py-2 sm:py-1.5 px-2 sm:px-2.5 text-[11.5px] justify-center max-sm:flex-col max-sm:gap-1"
             title={t('welcome.scanA4Desc')}
           >
             <ScanLine className="h-3.5 w-3.5 text-[var(--k-accent)]" />
-            <span className="truncate">Scan A4</span>
+            <span className="sm:truncate max-sm:text-center max-sm:leading-tight">Scan A4</span>
           </button>
         </div>
       </div>

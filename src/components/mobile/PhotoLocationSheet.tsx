@@ -155,7 +155,7 @@ export const PhotoLocationSheet: React.FC<PhotoLocationSheetProps> = ({ onClose,
               type="button"
               onClick={onClose}
               aria-label={m('close')}
-              className="h-8 w-8 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-[var(--k-muted)] shrink-0"
+              className="k-btn k-btn--icon shrink-0"
             >
               <X className="h-4 w-4" />
             </button>

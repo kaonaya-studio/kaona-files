@@ -115,6 +115,7 @@ import {
   scanDocumentPages,
   type ScannedPage,
 } from './utils/documentScanner';
+import { ScanCaptureFx } from './components/ScanCaptureFx';
 import {
   DEFAULT_APPEARANCE_PREFS,
   PAGE_VISUAL_THEMES,
@@ -629,6 +630,7 @@ export default function App() {
   const nativeMediaToolsAvailable = useMemo(() => hasNativeMediaTools(), []);
   // Native document scanner (iOS VisionKit / Android ML Kit): usable only on a phone that supports it
   const [documentScannerUsable, setDocumentScannerUsable] = useState<boolean>(false);
+  const [scanFx, setScanFx] = useState<{ pages: ScannedPage[]; truncated: boolean } | null>(null);
   const [scanSession, setScanSession] = useState<{ pages: ScannedPage[]; truncated: boolean } | null>(null);
   const [splitViewOpen, setSplitViewOpen] = useState<boolean>(false);
   const [pinnedSnippets, setPinnedSnippets] = useState<PinnedSnippetItem[]>([]);
@@ -2843,7 +2845,7 @@ export default function App() {
       const result = await scanDocumentPages();
       if (result.cancelled || result.pages.length === 0) return;
       setMobileSheet(null);
-      setScanSession({ pages: result.pages, truncated: result.truncated });
+      setScanFx({ pages: result.pages, truncated: result.truncated });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       showToast(t('scan.failed', { error: message }));
@@ -7936,9 +7938,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
             )}
 
             {/* Native iOS / Android top bar: the suite wordmark (.brand), Settings live in the tab bar */}
-            <div className="flex md:hidden items-center justify-between px-4 pt-1 pb-2 shrink-0 min-h-[40px]">
+            <div className="k-mbar flex md:hidden items-center justify-between shrink-0">
               <div className="brand brand--bar">
-                <img src="./orb-soft.png" alt="" />
+                <img src="./app-icon.png" alt="" />
                 <span>
                   Kaona <span className="brand__light">Files</span>
                 </span>
@@ -7949,9 +7951,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                   <button
                     type="button"
                     onClick={() => setActiveStudioModule('develop')}
-                    className="h-8 rounded-full bg-[rgba(var(--k-accent-rgb),0.18)] border border-[var(--k-accent)]/50 px-3 flex items-center gap-1.5 text-xs font-semibold text-[var(--k-accent)]"
+                    className="k-btn k-btn--primary"
                   >
-                    <FileText className="h-3.5 w-3.5" />
+                    <FileText className="h-4 w-4" />
                     <span>{t('mode.read')}</span>
                   </button>
                 )}
@@ -8607,7 +8609,7 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                           handleCloseTab(activeTabId);
                         }
                       }}
-                      className="h-8 w-8 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-white/85 active:bg-white/12 shrink-0"
+                      className="k-btn k-btn--icon shrink-0"
                       title="Retour à la bibliothèque"
                       aria-label="Retour"
                     >
@@ -8615,9 +8617,9 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
                     </button>
 
                     <img
-                      src="./orb-soft.png"
+                      src="./app-icon.png"
                       alt=""
-                      className="h-5 w-5 object-contain shrink-0 pointer-events-none"
+                      className="h-6 w-6 rounded-[6px] object-contain shrink-0 pointer-events-none"
                     />
 
                     <div className="min-w-0 flex items-center gap-1.5 flex-1">
@@ -13364,7 +13366,18 @@ Cette demande ne vient pas de l’extension Kaona Files elle-même. Le document 
         </div>
       )}
 
-      {/* Native document scanner result: name, optional OCR, Open / Save to… */}
+      {/* Capture effect, then the native scanner result: name, optional OCR, Open / Save to… */}
+      {scanFx && (
+        <ScanCaptureFx
+          base64={scanFx.pages[0].base64}
+          width={scanFx.pages[0].width}
+          height={scanFx.pages[0].height}
+          onDone={() => {
+            setScanSession(scanFx);
+            setScanFx(null);
+          }}
+        />
+      )}
       {scanSession && (
         <Suspense fallback={null}>
           <ScanReadyModal
